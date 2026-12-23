@@ -16,6 +16,10 @@ Open the bell for **My assignments** and **Needs attention**. The number on the 
 
 Opening an unread assignment from the bell marks it read. **Mark all as read** clears the unread count for the assignments currently listed. Read work stays in your list until it closes or changes owners. The urgent view covers all work you can access, including other people’s deadlines. Refresh the workspace to check for changes immediately.
 
+## Receive support tickets from ByteLoop apps
+
+Open **Settings → Support apps → Add app** as an Admin to connect an app built by ByteLoop and choose an owner. The [support desk integration guide](./integrations/support-desk/README.md) includes a form and server handler that use the app's own signed-in users. Each new ticket creates an assignment alert. Staff can search and filter **Tickets** by app, update priority, due date and status, and write internal notes. Customers can check status. Replies stay internal.
+
 ## Receive website enquiries
 
 In a connected workspace, admins can open **Settings → Website sources → Add source** to route a form to a staff member and optionally link a marketing campaign. Follow the [website integration guide](./supabase/website-intake.md) to deploy the endpoint and connect the website server. Keep the one-time key on that server.
@@ -35,8 +39,8 @@ Demo accounts share browser local storage at the same origin. Use one tab at a t
 
 | Command | Purpose |
 | --- | --- |
-| `npm test` | Run migration, bootstrap, access, update, provisioning, website intake and model tests |
-| `npm run test:supabase` | Exercise the Supabase client in Chromium against isolated PostgreSQL with simulated Auth and HTTP transport |
+| `npm test` | Run migration, bootstrap, access, update, provisioning, support desk, website intake and model tests |
+| `npm run test:supabase` | Exercise the staff app and embedded support form in Chromium against isolated PostgreSQL with simulated Auth and HTTP transport |
 | `npm run build` | Check TypeScript and generate the production UI in `dist/` |
 | `npm run preview` | Serve the compiled UI locally |
 | `npm run test:browser` | Run the demo walkthrough against a demo dev server. Install Chromium with `npx playwright install chromium` first if needed. Set `APP_URL` to use another local address. |
@@ -45,7 +49,7 @@ Demo accounts share browser local storage at the same origin. Use one tab at a t
 
 - `src/model.ts` contains the demo policy, visibility rules, updates and date helpers. `src/seed.ts` supplies fictional records.
 - `src/inbox.ts` groups visible work for notifications and search. `src/Notifications.tsx` renders the bell’s two views.
-- `src/WebsiteSources.tsx` handles website connections. `supabase/functions/website-intake/` validates incoming requests and calls the service-only database function.
+- `src/Connections.tsx` handles website and support app connections. The functions in `supabase/functions/` validate incoming requests and call service-only database functions.
 - `src/Auth.tsx` and `src/supabase.ts` handle sign-in, session changes, database calls and save errors. The Supabase migration enforces the connected workspace's access rules and records changes.
 - `src/App.tsx` owns navigation, account choice, storage and the global search. `Overview.tsx`, `Work.tsx`, `Details.tsx` and `ui.tsx` implement the workflows.
 - Keep `PRODUCT.md`, `DESIGN.md`, `.impeccable/config.json`, `.impeccable/design.json`, `.impeccable/surfaces/` and `.impeccable/live/config.json` in version control with the source. If added, share `.impeccable/critique/ignore.md` as well. Keep local captures and runtime caches out of version control.

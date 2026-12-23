@@ -23,6 +23,7 @@
   },
   "include": [
     "src",
-    "supabase/functions/website-intake/handler.ts"
+    "supabase/functions/*/handler.ts",
+    "integrations/support-desk/server.ts"
   ]
 }

@@ -451,7 +451,9 @@
 
   "functions": {
     // Website servers authenticate with their own source key, validated by the intake RPC.
-    "website-intake": { "verify_jwt": false }
+    "website-intake": { "verify_jwt": false },
+    // ByteLoop app servers use a dedicated app key verified by the ticket RPC.
+    "support-tickets": { "verify_jwt": false }
   },
 
   "edge_runtime": {

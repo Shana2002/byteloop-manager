@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Plus, CheckCircle2, Circle, ChevronRight, RotateCcw, LogOut, ArrowLeftRight } from 'lucide-react'
 import { useWorkspace } from './store'
-import { WebsiteSources } from './WebsiteSources'
+import { Connections } from './Connections'
 import { Avatar, Owner, Empty, Find, ItemList, ProjectList } from './ui'
 import { active, day, due, labels, manages, projectStates, sections, statuses } from './model'
 import type { Section, Kind } from './model'
@@ -32,7 +32,9 @@ export function Work(){
   const options=page==='Billing'?['Invoices','Subscriptions','Pending invoices','Open subscriptions','Payment failed']:
     page==='Projects'?['Active',...projectStates]:
     page==='Milestones'?['Active','Mine','Overdue','Completed']:
-    kind?['Active',...statuses[kind],...(kind==='lead'&&live?['From website','Manual']:[])]:[]
+    kind?['Active',...statuses[kind],...(kind==='lead'&&live?['From website','Manual']:
+      kind==='ticket'&&live?['From app','Manual']:[])]:[]
+  const apps=kind==='ticket'&&live?new Map(Object.values(data.appTickets??{}).map(t=>[t.appId,t.appName])):new Map<string,string>()
   const campaigns=kind==='lead'&&live&&manages(user)?items.filter(i=>i.kind==='campaign'):[]
   const matches=(...fields:string[])=>fields.join(' ').toLowerCase().includes(query.trim().toLowerCase())
   const projectList=projects.filter(p=>matches(p.title,p.type,p.client) &&
@@ -43,7 +45,14 @@ export function Work(){
   const itemList=items.filter(i=>{
     if(sections[i.kind]!==page)return false
     const receipt=data.receipts?.[i.id]
-    if(!matches(i.title,i.client,i.detail,i.id,i.description,receipt?.source??'',receipt?.submissionId??'',receipt?.phone??''))return false
+    const ticket=data.appTickets?.[i.id]
+    if(!matches(i.title,i.client,i.detail,i.kind==='ticket'?'#'+i.id:i.id,i.description,receipt?.source??'',receipt?.submissionId??'',receipt?.phone??'',
+      ticket?.appName??'',ticket?.externalId??'',ticket?.email??'',ticket?.requesterId??''))return false
+    if(i.kind==='ticket'){
+      if(filter==='From app')return !!ticket
+      if(filter==='Manual')return !ticket
+      if(filter.startsWith('app/'))return ticket?.appId===filter.slice(4)
+    }
     if(i.kind==='lead'){
       if(filter==='From website')return !!receipt
       if(filter==='Manual')return !receipt
@@ -68,6 +77,9 @@ export function Work(){
         <small aria-live="polite">{total} {total===1?'result':'results'}</small>
         {!!options.length && <select aria-label="Filter records" value={filter} onChange={e=>go(page,e.target.value)}>
           {['All',...options].map(o=><option key={o}>{o}</option>)}
+          {!!apps.size&&<optgroup label="Apps">
+            {[...apps].map(([id,name])=><option key={id} value={'app/'+id}>{name}</option>)}
+          </optgroup>}
           {!!campaigns.length&&<optgroup label="Campaigns">
             {campaigns.map(c=><option key={c.id} value={'campaign/'+c.id}>{c.title} · {c.client}</option>)}
           </optgroup>}
@@ -98,7 +110,7 @@ export function Settings(){
     <section className="block settings">
       <div className="person-row"><Avatar person={user}/><strong>{user.name}</strong><span>{user.role}</span></div>
       {live?<><h2>{data.workspaceName}</h2>
-        <p>Your work is shared with authorized staff and saved to Supabase. Website leads can arrive from connected forms. Tickets are entered manually. Billing tracks USD amounts and does not process payments.</p>
+        <p>Your work is shared with authorized staff and saved to Supabase. Connected apps can submit tickets and website forms can send leads. Billing tracks USD amounts and does not process payments.</p>
         <button className="secondary" onClick={()=>signIn('')}><LogOut/>Sign out</button>
       </>:<>
       <p>This demo workspace saves sample data in this browser. All demo accounts share the same records. Use sample information only.</p>
@@ -110,6 +122,6 @@ export function Settings(){
       {user.role==='Admin' && <button className="secondary danger" onClick={()=>show({type:'reset'})}><RotateCcw/>Reset demo data</button>}
       </>}
     </section>
-    {live&&user.role==='Admin'&&<WebsiteSources/>}
+    {live&&user.role==='Admin'&&<><Connections type="supportApp"/><Connections type="source"/></>}
   </>
 }

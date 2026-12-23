@@ -16,10 +16,12 @@ function connect(){
 }
 export const supabase = connect()
 export const enquiryUrl = supabase?new URL('/functions/v1/website-intake/v1/enquiries',url).href:''
+export const ticketsUrl = supabase?new URL('/functions/v1/support-tickets/v1/tickets',url).href:''
 
 // Send a single edit with its original version. Child records and authors are never replaced.
 export function mutation(action:Action){
   switch(action.type){
+    case 'supportApp':
     case 'websiteSource':
       return {type:action.type,...action.source,keyHash:action.keyHash}
     case 'readAssignments':

@@ -9,7 +9,7 @@ import { active, allowed, manages, update, workspace } from './model'
 import { inbox } from './inbox'
 import type { Inbox as InboxData, WorkRow } from './inbox'
 import { Notifications } from './Notifications'
-import { SourceForm } from './WebsiteSources'
+import { ConnectionForm } from './Connections'
 import type { Action, Data, Person, Section } from './model'
 import { Context, restore, sessionKey, storageKey, useWorkspace } from './store'
 import type { Panel, Target } from './store'
@@ -91,7 +91,8 @@ function Overlay({panel,feed}:{panel:Panel;feed:InboxData}){
   switch(panel.type){
     case 'menu':return <Dialog title="Navigation"><SideNav/></Dialog>
     case 'notifications':return <Notifications inbox={feed}/>
-    case 'source':return live&&user.role==='Admin'&&<SourceForm source={data.sources?.find(s=>s.id===panel.id)}/>
+    case 'supportApp':
+    case 'source':return live&&user.role==='Admin'&&<ConnectionForm type={panel.type} id={panel.id}/>
     case 'search':return <Finder records={feed.rows}/>
     case 'account':return live?<Dialog title="Your account" center>
       <div className="person-row details"><Avatar person={user}/><strong>{user.name}</strong><span>{user.role}</span></div>
@@ -177,7 +178,8 @@ export default function Workspace({userId}:{userId?:string}){
     const actor=latest.people.find(p=>p.id===session)!
     const changedRole=user && actor.role!==user.role
     const removed=panel?.id && ![
-      ...latest.projects,...latest.items,...latest.projects.flatMap(p=>p.milestones),...latest.people,...(latest.sources??[])
+      ...latest.projects,...latest.items,...latest.projects.flatMap(p=>p.milestones),...latest.people,
+      ...(latest.sources??[]),...(latest.supportApps??[])
     ].some(row=>row.id===panel.id)
     if(changedRole || removed){
       setPanel(null)
@@ -185,7 +187,7 @@ export default function Workspace({userId}:{userId?:string}){
       setError('')
     }
     // Preserve the form's original version so a background read cannot mask a conflict.
-    const editing=panel && ['editProject','editItem','milestone','person','source'].includes(panel.type)
+    const editing=panel && ['editProject','editItem','milestone','person','source','supportApp'].includes(panel.type)
     if(!editing || changedRole || removed) setData(latest)
     setWarning('')
   })

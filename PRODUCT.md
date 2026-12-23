@@ -24,7 +24,7 @@ Development and social media projects run alongside marketing campaigns, custome
 
 ## Capabilities and Constraints
 
-Role-based login, milestone assignment, in-app project discussion and external ticket and form intake are required. The initial UI uses example data. Production permissions, service providers, API contracts, currencies and deployment remain open. See IMPLEMENTATION_PLAN.md for the proposed phases.
+Role-based login, milestone assignment, in-app project discussion and website form intake are required. Support tickets come from applications built by ByteLoop. Customers submit requests in their own app and staff triage them in ByteLoop Manager. Replies stay internal. The separate demo uses example data. See IMPLEMENTATION_PLAN.md for the delivery sequence.
 
 ## Brand Commitments
 

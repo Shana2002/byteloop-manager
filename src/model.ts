@@ -31,8 +31,12 @@ export type Item = {
   detail:string; description:string; amount?:number; notes:Note[]; version?:number
 }
 export type AssignmentAlert = {id:string; recipient:string; recordId:string; milestoneId?:string}
-export type WebsiteSource = {
-  id:string; name:string; owner:string; enabled:boolean; campaignId:string|null; version:number
+export type SupportApp = {
+  id:string; name:string; owner:string; enabled:boolean; version:number
+}
+export type WebsiteSource = SupportApp & {campaignId:string|null}
+export type AppTicket = {
+  appId:string; appName:string; externalId:string; requesterId:string; email:string; receivedAt:string
 }
 export type EnquiryReceipt = {
   source:string; submissionId:string; receivedAt:string; phone?:string
@@ -42,6 +46,7 @@ export type Data = {
   people:Person[]; projects:Project[]; items:Item[]; created:string; workspaceName?:string
   unread?:AssignmentAlert[]
   sources?:WebsiteSource[]; receipts?:Record<string,EnquiryReceipt>
+  supportApps?:SupportApp[]; appTickets?:Record<string,AppTicket>
 }
 export const id = () => Array.from(crypto.getRandomValues(new Uint8Array(16)),
   n=>n.toString(16).padStart(2,'0')).join('')
@@ -100,6 +105,7 @@ export type Action =
   | {type:'person'; person:Person; email?:string}
   | {type:'readAssignments'; ids:string[]}
   | {type:'websiteSource'; source:WebsiteSource; keyHash?:string}
+  | {type:'supportApp'; source:SupportApp; keyHash?:string}
 function put<T extends {id:string}>(list:T[],record:T) {
   return list.some(row=>row.id===record.id) ? list.map(row=>row.id===record.id?record:row) : [record,...list]
 }
@@ -116,6 +122,7 @@ function assign(data:Data,recordId:string,owner:string,previous:string|undefined
 export function update(data:Data, user:Person, action:Action):Data {
   const { projects, items } = workspace(data,user)
   switch(action.type) {
+    case 'supportApp':
     case 'websiteSource': return data // Credentials are unavailable in the demo.
     case 'project': {
       if(!manages(user)) return data

@@ -51,6 +51,7 @@ function Discussion({record}:{record:Project|Item}){
   }
   return <div className="thread">
     <h3>{project?'Discussion':'Internal notes'} <small>{record.notes.length}</small></h3>
+    {!project&&record.kind==='ticket'&&<small>Only staff can see these notes. The customer receives no message.</small>}
     {record.notes.map((n,i)=><div className="note" key={i}>
       <div><Owner id={n.author} full/><small>{new Date(n.time).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}</small></div>
       <p>{n.text}</p></div>)}
@@ -142,6 +143,7 @@ const fields:Record<Kind,string[]>={
 export function RecordView({item:i}:{item:Item}){
   const {show,data,items,user,live,go}=useWorkspace()
   const receipt=data.receipts?.[i.id]
+  const ticket=data.appTickets?.[i.id]
   const campaign=receipt?.campaignId&&items.find(c=>c.id===receipt.campaignId&&c.kind==='campaign')
   const leads=i.kind==='campaign'&&live&&manages(user)
     ?Object.values(data.receipts??{}).filter(r=>r.campaignId===i.id).length:null
@@ -149,6 +151,14 @@ export function RecordView({item:i}:{item:Item}){
   return <Dialog title={itemTitle(i)}><div className="details">
     <div className="summary"><h2>{i.title}</h2><button className="secondary" onClick={()=>show({type:'editItem',id:i.id,kind:i.kind})}><Pencil/>Edit</button></div>
     <dl><dt>Status</dt><dd><Status value={i.status}/></dd><dt>{client}</dt><dd>{i.client}</dd>
+      {ticket&&<>
+        <dt>Email address</dt><dd>{ticket.email}</dd>
+        <dt>App</dt><dd>{ticket.appName}</dd>
+        <dt>Requester ID</dt><dd>{ticket.requesterId}</dd>
+        <dt>Request ID</dt><dd>{ticket.externalId}</dd>
+        <dt>Received</dt><dd><time dateTime={ticket.receivedAt}>
+          {new Date(ticket.receivedAt).toLocaleString('en-US',{dateStyle:'medium',timeStyle:'short'})}</time></dd>
+      </>}
       <dt>{detail}</dt><dd>{i.detail}</dd>
       {receipt?<><dt>Received</dt><dd><time dateTime={receipt.receivedAt}>
         {new Date(receipt.receivedAt).toLocaleString('en-US',{dateStyle:'medium',timeStyle:'short'})}</time></dd>
@@ -171,11 +181,13 @@ export function RecordView({item:i}:{item:Item}){
 export function RecordForm({kind,item:i}:{kind:Kind;item?:Item}){
   const {save,show,user,live,data}=useWorkspace()
   const submitted=i&&data.receipts?.[i.id]
+  const ticket=i&&data.appTickets?.[i.id]
   const [title,client,detail,date,description]=fields[kind]
   const back=i?()=>show({type:'record',id:i.id}):undefined
   const billing=kind==='invoice'||kind==='subscription'
   function submit(get:Fields){
-    const item:Item=i&&submitted?{...i,owner:get('owner'),status:get('status')}:
+    const item:Item=i&&(submitted||ticket)?{...i,owner:get('owner'),status:get('status'),
+        ...(ticket?{detail:get('detail'),date:get('date')}:{})}:
       {kind,id:i?.id??(live?id():id().slice(0,8)),version:i?.version,notes:i?.notes??[],owner:get('owner')||user.id,
       title:get('title'),client:get('client'),date:get('date'),detail:get('detail'),status:get('status'),
       description:get('description'),amount:billing?Math.round(Number(get('amount'))*100):undefined}
@@ -183,8 +195,12 @@ export function RecordForm({kind,item:i}:{kind:Kind;item?:Item}){
   }
   return <Dialog title={(i?'Edit ':'New ')+labels[kind].toLowerCase()} back={back}>
     <Form label={i?'Save changes':'Create '+labels[kind].toLowerCase()} onSave={submit} onCancel={back}>
-      {i&&submitted?<><h3>{i.title} · {i.client}</h3>
-        <p>The original submission from {submitted.source} is read-only. Add corrections in internal notes.</p>
+      {i&&(submitted||ticket)?<><h3>{i.title} · {i.client}</h3>
+        <p>The original submission from {ticket?.appName??submitted?.source} is read-only. Add corrections in internal notes.</p>
+        {ticket&&<>
+          <Select name="detail" label={detail} value={i.detail} values={['Normal','High','Low']}/>
+          <TextField label={date} type="date" name="date" value={i.date}/>
+        </>}
         <Assignee value={i.owner} kind={kind}/>
       </>:user.role==='Team'?<h3>{i?.title}</h3>:<>
         <TextField label={title} name="title" value={i?.title}/>

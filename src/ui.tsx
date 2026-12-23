@@ -79,7 +79,8 @@ export function ItemList({list,compact=false}:{list:Item[];compact?:boolean}){
   return <div className={compact?'compact':''}>
     {list.map(i=><button className="item-row row" key={i.id} onClick={()=>show({type:'record',id:i.id})}>
       <span className="stack"><strong>{i.title}</strong><small>{i.kind==='ticket'?'#'+i.id.slice(0,8)+' · ':''}{i.client}
-        {data.receipts?.[i.id]&&' · '+data.receipts[i.id].source}</small></span>
+        {data.receipts?.[i.id]&&' · '+data.receipts[i.id].source}
+        {data.appTickets?.[i.id]&&' · '+data.appTickets[i.id].appName}</small></span>
       {!compact && <><span className="detail-text">{i.amount!==undefined?money(i.amount):i.detail}</span>
         <Owner id={i.owner}/></>}
       <Status value={i.status}/>
