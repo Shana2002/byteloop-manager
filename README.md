@@ -1,0 +1,44 @@
+# ByteLoop Manager
+
+A React and TypeScript staff workspace with Supabase Auth and PostgreSQL. Staff can manage projects, milestones, discussions, campaigns, tickets, website leads, invoices and subscriptions. See the [Supabase setup guide](./supabase/README.md) for project creation, connection and first-admin access.
+
+## Run locally
+
+Use Node.js 24 with npm. From the project root, install dependencies with `npm install` and start Vite with `npm run dev`. On Windows PowerShell you can use `npm.cmd`. Open the local address Vite prints, usually [127.0.0.1:5173](http://127.0.0.1:5173/).
+
+For shared data, run `npx supabase@3.6.0 login` and `npm run supabase:setup`, then [add the first administrator](./supabase/README.md#first-administrator-and-staff). Alternatively, configure a local Supabase stack. Restart Vite after setting the environment.
+
+Development without either Supabase variable opens the labeled demo. A partial configuration shows a setup error. Production builds require Supabase settings unless you explicitly set `VITE_DEMO=true` with both connection variables unset. Connected sessions never import browser demo data.
+
+## Check assignments
+
+Open the bell for **My assignments** and **Needs attention**. The number on the bell counts unread assignments, including work you assign to yourself. A red dot means there are urgent items and no unread assignments.
+
+Opening an unread assignment from the bell marks it read. **Mark all as read** clears the unread count for the assignments currently listed. Read work stays in your list until it closes or changes owners. The urgent view covers all work you can access, including other people’s deadlines. Refresh the workspace to check for changes immediately.
+
+## Explore the demo
+
+1. Open **New project**, choose a lead, then add a milestone and assign it to Alex Morgan. Post a message in the project discussion.
+2. Use the account menu at the bottom of the sidebar to switch to Alex. Open the milestone from the bell, check it off and watch the project’s progress change. On a phone, open the navigation menu first.
+3. Switch to Rae Wilson to triage tickets and enquiries or Finn Silva to track invoices and failed subscription renewals. Use the bell to review urgent work. Ctrl+K or Command+K searches the records available to your account.
+4. Use **Sign out** to see the demo sign-in screen. **Settings → Reset demo data** restores the original sample records for all roles in this browser. Only administrators have this action.
+
+Demo accounts share browser local storage at the same origin. Use one tab at a time. There is no authentication server or access boundary for sensitive data. The sample customers, messages, trends and USD amounts are illustrative. Dates start relative to the local day the demo was initialized. Website and support submissions can be entered manually. This build sends no tickets, invitations, emails or payment requests.
+
+## Check the implementation
+
+| Command | Purpose |
+| --- | --- |
+| `npm test` | Run the migration, bootstrap, access, update, provisioning and model tests |
+| `npm run test:supabase` | Exercise the Supabase client in Chromium against isolated PostgreSQL with simulated Auth and HTTP transport |
+| `npm run build` | Check TypeScript and generate the production UI in `dist/` |
+| `npm run preview` | Serve the compiled UI locally |
+| `npm run test:browser` | Run the demo walkthrough against a demo dev server. Install Chromium with `npx playwright install chromium` first if needed. Set `APP_URL` to use another local address. |
+
+## Project files
+
+- `src/model.ts` contains the demo policy, visibility rules, updates and date helpers. `src/seed.ts` supplies fictional records.
+- `src/inbox.ts` groups visible work for notifications and search. `src/Notifications.tsx` renders the bell’s two views.
+- `src/Auth.tsx` and `src/supabase.ts` handle sign-in, session changes, database calls and save errors. The Supabase migration enforces the connected workspace's access rules and records changes.
+- `src/App.tsx` owns navigation, account choice, storage and the global search. `Overview.tsx`, `Work.tsx`, `Details.tsx` and `ui.tsx` implement the workflows.
+- Keep `PRODUCT.md`, `DESIGN.md`, `.impeccable/config.json`, `.impeccable/design.json`, `.impeccable/surfaces/` and `.impeccable/live/config.json` in version control with the source. If added, share `.impeccable/critique/ignore.md` as well. Keep local captures and runtime caches out of version control.

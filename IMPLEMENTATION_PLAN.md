@@ -1,0 +1,37 @@
+# ByteLoop implementation plan
+
+## Current development status
+
+The [Supabase implementation](./supabase/README.md) covers password and email-link sign-in, role and workspace checks, audited edits, projects, milestone assignments, discussions and manual operations records. Project membership follows assignments. The bell shows personal assignments, persistent unread alerts and urgent work. Staff invitations start in Supabase Auth. External intake, billing integrations and release checks remain open.
+
+## First delivery
+
+Build a responsive React and TypeScript staff workspace with editable sample records stored in this browser. Open on the team overview. A manager should be able to find an overdue milestone, assign it, leave context in the project discussion and see the overview change. A support specialist should be able to triage a ticket without seeing invoices. The login is a demo identity selector. Use synthetic information only.
+
+## Proposed permissions
+
+These defaults make the five staff roles testable. Confirm record visibility with ByteLoop before importing customer information.
+
+| Area | Admin | Manager | Team | Support | Finance |
+| --- | --- | --- | --- | --- | --- |
+| Overview and search | All | Operational | Own projects | Support queue | Billing queue |
+| Projects, milestones and discussion | Manage | Manage | Update assigned work and discuss on member projects | — | — |
+| Marketing campaigns | Manage | Manage | Update assigned | — | — |
+| Website enquiries | Manage | Manage | — | Triage | — |
+| Customer tickets | Manage | Manage | — | Manage | — |
+| Invoices and subscriptions | Manage | — | — | — | Manage |
+| Staff and roles | Manage | Directory | — | — | — |
+
+## Delivery sequence
+
+1. **Working UI.** Share one role policy across navigation, search, aggregates and actions. Seed development and social projects, milestone dates, updates, campaigns, tickets, form submissions, invoices and subscriptions. Connect every overview entry to the underlying work. Save edits locally, support sign out and provide an explicit reset. Verify responsive layouts, empty states, keyboard operation, reload and all five roles.
+2. **Identity and data.** Add a TypeScript API and PostgreSQL migrations. Invite employees through a chosen identity provider. Use verified server sessions, apply role and membership checks on each resource and aggregate, and revoke access on deactivation. Scope records by workspace and log actor, time and changes. Verify isolation with direct API, list, search and export tests. Replace demo identity and storage before entering real data.
+3. **Project delivery.** Persist clients, projects, memberships, milestones and discussion posts. Derive progress from completed milestones. Validate assignees and dates, handle conflicting edits and deliver assignment notifications after commit. Verify that two staff sessions see the same changes and restricted members cannot open another project by ID.
+4. **Marketing and website intake.** Store campaigns with channel, owner, due date and lifecycle. Propose a server-to-server POST /v1/enquiries accepting a source ID, submission ID, contact details, message, requested service and consent metadata. Validate size and fields, rate limit, deduplicate by source and submission ID, and capture receipt time. Keep secrets out of public web forms. Test retries, spam and a handoff to a named owner.
+5. **Support integration.** Expose POST /v1/tickets and scoped GET /v1/tickets/{id} to authenticated partner systems. Store external ID, requester, subject, body, priority, state and owner. Separate internal notes from outbound replies. If an existing provider owns tickets, map its signed events into the same model. Test replay, duplicate delivery, access denial, retry and failed delivery recovery.
+6. **Billing operations.** Agree on currency, tax handling, payment provider and invoice numbering with finance. Store integer minor units and currency, invoices, subscriptions, renewal dates and linked issue records. Reconcile signed provider events idempotently, retain adjustment history and flag failed renewals. Test partial failure, duplicate payment events and cancellation in the provider sandbox. Demo edits never charge anyone.
+7. **Release.** Add CI checks for types, builds, policy tests and browser journeys. Exercise accessibility, backup restoration, audit retention, alerts and failed intake replay in staging. Pilot with one person per role. Import approved records separately from fixtures, document rollback and verify access before enabling live integrations.
+
+## Decisions before connecting services
+
+Confirm the staff identity provider, hosting region, allowed website origins, ticket provider and API direction, billing provider, settlement currencies, timezone, consent and retention requirements. Plan for secrets in server configuration and redacted logs. Customers use connected forms and ticket channels. This release has no customer login.

@@ -1,0 +1,46 @@
+# ByteLoop on Supabase
+
+Use a dedicated project. Keep the `byteloop` schema outside the Data API’s exposed schemas. The app calls only `public.byteloop_workspace()` and `public.byteloop_save(change jsonb)`. Both require a signed-in account with active staff membership.
+
+## Hosted setup
+
+From the repository root with Node 24 and npm installed, sign in through the Supabase CLI in your own terminal.
+
+```sh
+npx supabase@3.6.0 login
+npm run supabase:setup
+```
+
+Review the organization’s billing plan before creating a project. Choose the organization, hosting region and database password in the CLI. Keep the name `byteloop-manager`. The setup script waits for the new project, targets the migration at that project reference, and writes only the URL and publishable key to a new `.env.local`. It does not change the CLI link for other projects. If provisioning stops after creation, run `npm run supabase:setup -- YOUR_PROJECT_REF` to resume on the same named project. Verify the target when the CLI lists migrations.
+
+### Manual setup
+
+For a dedicated project, review the [migrations](./migrations/) in filename order. Run the following with its project reference to apply pending migrations.
+
+```sh
+npx supabase@3.6.0 db push --remote=YOUR_PROJECT_REF --skip-vault
+```
+
+Copy [the environment template](../.env.example) to `.env.local`. Fill in the API URL and an `sb_publishable_` key from the project dashboard. Vite exposes these settings to the browser. Keep database passwords, access tokens, secret keys and service-role credentials out of all `VITE_` settings.
+
+## Local Supabase
+
+With Docker running, use `npx supabase@3.6.0 start` from the project root. Use the local API URL and publishable key from the CLI in `.env.local`. The local configuration uses Studio on port 54323 and the test email inbox on 54324. No fixture staff or customer records are installed by the migration.
+
+## First administrator and staff
+
+1. For a hosted project, disable public sign-ups and anonymous sign-ins in Auth. Set the site URL and allowed redirects to the app origin. Local development uses `http://127.0.0.1:5173`. Set up email delivery before using invitations or sign-in links with real staff.
+2. In Supabase Auth, invite the first administrator or create a confirmed user with a password. In the SQL editor, open [bootstrap.sql](./bootstrap.sql), replace the two placeholders with that person’s email and display name, and run once. The script refuses to create another workspace and rolls back if the email is missing.
+3. Start or restart `npm run dev`. Sign in with a password or an email link. Verify that the workspace starts empty. An Auth account without staff membership gets no access.
+4. Invite additional staff through Supabase Auth. In ByteLoop, open **Team → Add member** and use the same email, their name and intended role. The app does not send invitations. Each Auth account belongs to one workspace.
+5. To revoke access, clear **Active member**. The next database request checks membership again. Reassign outstanding work separately. Saved history preserves the original author.
+
+## Data and limits
+
+- Staff permissions follow the [access matrix](../IMPLEMENTATION_PLAN.md). Team membership in a project follows ownership of the project or a milestone. Reassignment changes visibility. Project leads and milestone owners must be active operational staff.
+- The database stores one row per project or operations record, with separate milestones, notes and staff. Client names are stored on records. USD amounts use integer cents. Counts and search use the same filtered snapshot. The client refreshes on focus, on demand and every 30 seconds in a visible tab.
+- Each new open assignment or change of owner creates one pending alert for the recipient in the same transaction. Self-assignments count. Existing work remains visible without a retroactive badge. Closing the work, reassigning it or marking it read removes the pending alert. Reopening or editing work for the same owner leaves the read state unchanged.
+- The workspace response includes only the caller’s visible unread alerts. The `readAssignments` action takes a list of alert UUIDs. An older list cannot clear newer assignments. Marking work read does not alter the record version or status. Alerts are in-app only.
+- Version checks reject stale edits. Record writes, server-attributed notes and audit history commit together. The database-only audit table contains previous and new values. Review retention and backups before using customer data.
+- A small staff workspace is assumed. Reads return all authorized rows and writes serialize per workspace. Large directories and long histories will need pagination. External intake, payment processing and outbound assignment notifications remain separate work.
+- `npm test` runs migrations and bootstrap in an isolated PostgreSQL engine with simulated Supabase identities. `npm run test:supabase` adds a browser and simulated Auth and PostgREST transport. Before rollout, verify a real Auth invitation, a second session, a rejected edit, deactivation and sign-out against the target project.

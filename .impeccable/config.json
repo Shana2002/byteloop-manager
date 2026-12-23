@@ -1,0 +1,18 @@
+{
+  "buildPath": "code",
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "inter",
+        "files": [
+          "src/styles.css"
+        ],
+        "createdAt": "2026-12-23T05:44:58.379Z",
+        "reason": "Agent: DESIGN.md specifies locally hosted Inter across the staff workspace for small table labels and aligned tabular figures. Reviewed desktop and phone captures confirm legible rows."
+      }
+    ]
+  }
+}
