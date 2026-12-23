@@ -61,10 +61,13 @@ export async function handleInvitation(request:Request,env:Environment,send:type
     const auth=await invite.json()
     if(!invite.ok){
       const code=auth.error_code??auth.code
+      const providerError=String(auth.msg??auth.message??auth.error_description??'')
       if(code==='email_address_not_authorized'||/email address not authorized/i.test(auth.msg??''))
         return reply(422,'Supabase cannot email this address with its default mail service. Configure custom SMTP in Supabase Auth, then try again.')
       if(invite.status===429||code==='over_email_send_rate_limit')
         return reply(429,'Supabase reached its email limit. Wait before trying again.')
+      if(/(?:535|password_mismatch|authentication failed)/i.test(providerError))
+        return reply(503,'Invitation email failed because the SMTP server rejected its login. Update the SMTP username and password in Supabase Auth email settings, save them, then try this email again.')
       if(code==='email_exists'||code==='user_already_exists')
         return reply(409,'This account was just created. Refresh Team and add the same email if needed.')
       return reply(502,'Supabase could not send the invitation. Check the address and Auth email settings.')
