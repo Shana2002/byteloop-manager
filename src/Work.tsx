@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { Plus, CheckCircle2, Circle, ChevronRight, RotateCcw, LogOut, ArrowLeftRight } from 'lucide-react'
 import { useWorkspace } from './store'
 import { Connections } from './Connections'
+import { BillingSummary } from './BillingPanels'
+import { overdue, partial } from './billing'
 import { Avatar, Owner, Empty, Find, ItemList, ProjectList } from './ui'
 import { active, day, due, labels, manages, projectStates, sections, statuses } from './model'
 import type { Section, Kind } from './model'
@@ -29,7 +31,8 @@ export function Work(){
   const {target:{page,filter},go,show,user,projects,items,milestones,data,live}=useWorkspace()
   const [query,setQuery]=useState('')
   const kind=kindFor[page]
-  const options=page==='Billing'?['Invoices','Subscriptions','Pending invoices','Open subscriptions','Payment failed']:
+  const options=page==='Billing'?['Invoices','Subscriptions','Pending invoices','Open subscriptions',
+    'Draft','Issued','Part paid','Overdue','Paid','Void',...statuses.subscription]:
     page==='Projects'?['Active',...projectStates]:
     page==='Milestones'?['Active','Mine','Overdue','Completed']:
     kind?['Active',...statuses[kind],...(kind==='lead'&&live?['From website','Manual']:
@@ -58,6 +61,9 @@ export function Work(){
       if(filter==='Manual')return !receipt
       if(filter.startsWith('campaign/'))return receipt?.campaignId===filter.slice(9)
     }
+    if(i.kind==='invoice'&&filter==='Overdue')return overdue(i)
+    if(i.kind==='invoice'&&filter==='Part paid')return partial(i)
+    if(page==='Billing'&&filter==='Active')return i.kind==='subscription'&&i.status==='Active'
     return filter==='All'||filter==='Active'&&active(i)||filter===i.status||
       i.kind==='invoice'&&(filter==='Invoices'||filter==='Pending invoices'&&active(i))||
       i.kind==='subscription'&&(filter==='Subscriptions'||filter==='Open subscriptions'&&active(i))
@@ -71,6 +77,7 @@ export function Work(){
       <CreateButton/>
     </div>
     <section className="block work-list">
+      {page==='Billing'&&<BillingSummary/>}
       <div className="toolbar">
         <Find placeholder={'Search '+title.toLowerCase()} value={query} onChange={setQuery}/>
         <span className="grow"/>
@@ -110,14 +117,14 @@ export function Settings(){
     <section className="block settings">
       <div className="person-row"><Avatar person={user}/><strong>{user.name}</strong><span>{user.role}</span></div>
       {live?<><h2>{data.workspaceName}</h2>
-        <p>Your work is shared with authorized staff and saved to Supabase. Connected apps can submit tickets and website forms can send leads. Billing tracks USD amounts and does not process payments.</p>
+        <p>Your work is shared with authorized staff and saved to Supabase. Connected apps can submit tickets and website forms can send leads. Billing records LKR payments manually. ByteLoop never charges clients.</p>
         <button className="secondary" onClick={()=>signIn('')}><LogOut/>Sign out</button>
       </>:<>
       <p>This demo workspace saves sample data in this browser. All demo accounts share the same records. Use sample information only.</p>
       <div className="actions"><button className="secondary" onClick={()=>show({type:'account'})}><ArrowLeftRight/>Switch account</button>
         <button className="secondary" onClick={()=>signIn('')}><LogOut/>Sign out</button></div>
       <hr/>
-      <h2>Demo data</h2><p>Ticket and website entries simulate external submissions. Billing uses US dollars. No messages or payments are sent.</p>
+      <h2>Demo data</h2><p>Ticket and website entries simulate external submissions. Billing uses Sri Lankan rupees. No messages or payments are sent.</p>
       <p>Overview trends compare the current counts with illustrative activity from a sample week.</p>
       {user.role==='Admin' && <button className="secondary danger" onClick={()=>show({type:'reset'})}><RotateCcw/>Reset demo data</button>}
       </>}

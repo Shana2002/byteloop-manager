@@ -20,7 +20,7 @@ Make daily agency work easier to manage. The first view shows active projects, d
 
 ## Operating Context
 
-Development and social media projects run alongside marketing campaigns, customer tickets, website form responses, billing and subscription issues.
+Development and social media projects run alongside marketing campaigns, customer tickets, website form responses, billing and subscription issues. Admin and Finance staff record payments manually in LKR. Invoices use automatic numbers and optional tax entered as an amount.
 
 ## Capabilities and Constraints
 

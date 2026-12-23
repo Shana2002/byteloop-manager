@@ -12,7 +12,7 @@ const milestone = {
 }
 const note = {type:'note',recordId:project.id,text:'Reviewed',author:staff.Admin,time:'2000-01-01'}
 const campaign = {...project,kind:'campaign',id:'c'.repeat(32),owner:staff.Team,status:'Draft',detail:'Social'}
-const invoice = {...project,kind:'invoice',id:'d'.repeat(32),owner:staff.Finance,status:'Issued',detail:'INV-1',amount:10010}
+const invoice = {...project,kind:'invoice',id:'d'.repeat(32),owner:staff.Finance,status:'Issued',currency:'LKR',amount:10010}
 const ticket = {...project,kind:'ticket',id:'e'.repeat(32),owner:staff.Support,status:'Open',detail:'High'}
 const member = {type:'person',id:staff.Team,role:'Team',active:false,name:'Team',version:1}
 const denied = {code:'42501'}

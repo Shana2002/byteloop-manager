@@ -64,11 +64,19 @@ export function sampleData():Data {
   ]
   leads.forEach(([name,service,message],i)=>add('lead',service,name,i%2?'rae':'maya',i===12?'Contacted':'New',-Math.floor(i/3),name.split(' ')[0].toLowerCase()+'@example.com',message))
   add('invoice','Website build','Orbit','finn','Issued',5,'INV-1084','Second development installment.',185000)
-  add('invoice','Monthly retainer','Forma','finn','Overdue',-3,'INV-1083','Follow up with accounts payable.',85000)
+  add('invoice','Monthly retainer','Forma','finn','Issued',-3,'INV-1083','Follow up with accounts payable.',85000)
   add('invoice','App prototype','Luma','finn','Issued',9,'INV-1082','Approved design work.',124000)
   add('invoice','Brand strategy','Layers','finn','Paid',-5,'INV-1081','Settled by bank transfer.',95000)
   add('subscription','Website maintenance','Cove','finn','Payment failed',-1,'Monthly','Renewal declined. Request an updated payment method.',12500)
   add('subscription','Hosting','Orbit','finn','Active',14,'Monthly','Managed website hosting.',6500)
+  for(const item of items.filter(i=>i.amount!==undefined)){
+    item.currency='LKR'
+    item.entries=[]
+    if(item.status==='Paid')item.entries.push({id:'receipt',type:'Payment',date:item.date,postedAt:item.date,
+      actor:'finn',amount:item.amount!,method:'Bank transfer'})
+    if(item.status==='Payment failed')item.entries.push({id:'issue',type:'Failure',date:item.date,postedAt:item.date,
+      actor:'finn',amount:0,reason:'Renewal declined'})
+  }
   return {created:day(),projects,items,people:[
     {id:'admin',name:'Hansaka',role:'Admin',color:'blue'},
     {id:'maya',name:'Maya Chen',role:'Manager',color:'purple'},

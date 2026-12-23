@@ -26,6 +26,17 @@ In a connected workspace, admins can open **Settings → Website sources → Add
 
 **Website leads** includes filters for incoming submissions and manual entries. Open a lead to see the original request and consent, adjust its owner or status and add internal notes. Admins and managers can open a campaign in **Marketing** to see its linked leads.
 
+## Track billing in LKR
+
+Admin and Finance can open **Billing**. The summary shows unpaid balances for issued invoices, the overdue portion and the number of failed subscriptions. Select a total to open its filter. Search by client, description or invoice number.
+
+1. Select **New invoice**. Enter a subtotal and optional tax amount in Sri Lankan rupees. Leave tax blank for zero. Save as **Draft** or **Issued**. ByteLoop assigns a number such as `INV-000001` on the first save, including for drafts.
+2. Open an issued invoice and select **Record payment**. Enter the amount already received, method, date and optional reference. Partial payments reduce the balance. The invoice becomes **Paid** when the balance reaches zero. A past-due invoice can appear in both the **Part paid** and **Overdue** filters.
+3. To correct an entry, select **Reverse payment** beside it and enter the reason. Both entries stay in payment history. Enter a replacement payment if needed. Reverse outstanding payments before changing the amount, client or tax, or voiding the invoice.
+4. Select **Subscription** to register a plan, cycle and renewal date. Open it and select **Create renewal invoice** to start a linked invoice. Update the renewal date manually for the next cycle. A failed payment records a reason under **Renewal issues**. Changing the status closes the issue and retains its history.
+
+Invoice dates and payment checks use the Colombo calendar. Voiding an invoice and cancelling a subscription are final. Cancelling a subscription leaves its invoices intact. ByteLoop records staff actions only. It sends no invoices, charges or refunds.
+
 ## Explore the demo
 
 1. Open **New project**, choose a lead, then add a milestone and assign it to Alex Morgan. Post a message in the project discussion.
@@ -33,13 +44,13 @@ In a connected workspace, admins can open **Settings → Website sources → Add
 3. Switch to Rae Wilson to triage tickets and enquiries or Finn Silva to track invoices and failed subscription renewals. Use the bell to review urgent work. Ctrl+K or Command+K searches the records available to your account.
 4. Use **Sign out** to see the demo sign-in screen. **Settings → Reset demo data** restores the original sample records for all roles in this browser. Only administrators have this action.
 
-Demo accounts share browser local storage at the same origin. Use one tab at a time. There is no authentication server or access boundary for sensitive data. The sample customers, messages, trends and USD amounts are illustrative. Dates start relative to the local day the demo was initialized. Website and support submissions can be entered manually. This build sends no tickets, invitations, emails or payment requests.
+Demo accounts share browser local storage at the same origin. Use one tab at a time. There is no authentication server or access boundary for sensitive data. The sample customers, messages, trends and LKR amounts are illustrative. Dates start relative to the local day the demo was initialized. Website and support submissions can be entered manually. The demo sends no tickets, invitations, emails or payment requests.
 
 ## Check the implementation
 
 | Command | Purpose |
 | --- | --- |
-| `npm test` | Run migration, bootstrap, access, update, provisioning, support desk, website intake and model tests |
+| `npm test` | Run migration, bootstrap, access, billing, provisioning, support desk, website intake and model tests |
 | `npm run test:supabase` | Exercise the staff app and embedded support form in Chromium against isolated PostgreSQL with simulated Auth and HTTP transport |
 | `npm run build` | Check TypeScript and generate the production UI in `dist/` |
 | `npm run preview` | Serve the compiled UI locally |
@@ -49,6 +60,7 @@ Demo accounts share browser local storage at the same origin. Use one tab at a t
 
 - `src/model.ts` contains the demo policy, visibility rules, updates and date helpers. `src/seed.ts` supplies fictional records.
 - `src/inbox.ts` groups visible work for notifications and search. `src/Notifications.tsx` renders the bell’s two views.
+- `src/billing.ts` handles exact LKR input and balances. `src/BillingPanels.tsx` contains the invoice, subscription and payment workflows.
 - `src/Connections.tsx` handles website and support app connections. The functions in `supabase/functions/` validate incoming requests and call service-only database functions.
 - `src/Auth.tsx` and `src/supabase.ts` handle sign-in, session changes, database calls and save errors. The Supabase migration enforces the connected workspace's access rules and records changes.
 - `src/App.tsx` owns navigation, account choice, storage and the global search. `Overview.tsx`, `Work.tsx`, `Details.tsx` and `ui.tsx` implement the workflows.

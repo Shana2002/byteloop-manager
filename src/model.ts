@@ -1,3 +1,6 @@
+import { demoBillingRecord, demoPayment } from './billing.ts'
+import type { BillingEntry, Payment } from './billing.ts'
+
 export const roles = ['Admin', 'Manager', 'Team', 'Support', 'Finance'] as const
 export type Role = typeof roles[number]
 export type Person = { id: string; name: string; role: Role; color: string; active?:boolean; version?:number }
@@ -29,6 +32,7 @@ export type Project = {
 export type Item = {
   id:string; kind:Kind; title:string; client:string; owner:string; status:string; date:string;
   detail:string; description:string; amount?:number; notes:Note[]; version?:number
+  currency?:'LKR'|'USD'; tax?:number; subscriptionId?:string; entries?:BillingEntry[]
 }
 export type AssignmentAlert = {id:string; recipient:string; recordId:string; milestoneId?:string}
 export type SupportApp = {
@@ -73,7 +77,10 @@ export function progress(project:Project){
 export function active(item:Item){
   return !['Resolved','Completed','Won','Closed','Paid','Void','Cancelled'].includes(item.status)
 }
-export const money = (amount:number) => new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(amount/100)
+const rupees=new Intl.NumberFormat('en-US',{style:'currency',currency:'LKR',currencyDisplay:'code'})
+const legacyDollars=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',currencyDisplay:'code'})
+export const money=(amount:number,currency:Item['currency']='LKR')=>
+  (currency==='USD'?legacyDollars:rupees).format(amount/100)
 
 const operational:Page[] = ['Projects','Milestones','Marketing']
 const intake:Page[] = ['Tickets','Website leads']
@@ -100,7 +107,8 @@ export function workspace(data:Data, user:Person) {
 export type Action =
   | {type:'project'; project:Project}
   | {type:'milestone'; projectId:string; milestone:Milestone}
-  | {type:'item'; item:Item}
+  | {type:'item'; item:Item; issue?:string}
+  | Payment
   | {type:'note'; recordId:string; note:Note}
   | {type:'person'; person:Person; email?:string}
   | {type:'readAssignments'; ids:string[]}
@@ -145,11 +153,18 @@ export function update(data:Data, user:Person, action:Action):Data {
       const revised={...project,status,milestones:put(project.milestones,milestone)}
       return assign({...data,projects:put(data.projects,revised)},project.id,milestone.owner,previous?.owner,!milestone.done,milestone.id)
     }
+    case 'payment': {
+      const invoice=items.find(i=>i.id===action.recordId&&i.kind==='invoice')
+      if(!invoice)return data
+      const item=demoPayment(invoice,action,user.id)
+      return assign({...data,items:put(data.items,item)},item.id,item.owner,item.owner,active(item))
+    }
     case 'item': {
       let item=action.item
       if(!allowed(user,sections[item.kind])) return data
       const stored=data.items.find(i=>i.id===item.id)
       if(stored && stored.kind!==item.kind) return data
+      if(item.kind==='invoice'||item.kind==='subscription')item=demoBillingRecord(items,item,stored,user.id,action.issue)
       if(user.role==='Team'){
         const original=items.find(i=>i.id===item.id && i.kind===item.kind)
         if(!original) return data

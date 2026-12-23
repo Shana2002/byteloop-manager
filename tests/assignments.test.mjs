@@ -95,7 +95,7 @@ test('pending alerts are transactional, private and tied to the current assignme
   })
 
   await t.test('closed work stays quiet and role changes revoke alert visibility',async()=>{
-    const invoice={...base,id:'f'.repeat(32),kind:'invoice',owner:staff.Finance,detail:'INV-1',status:'Issued',amount:500}
+    const invoice={...base,id:'f'.repeat(32),kind:'invoice',owner:staff.Finance,currency:'LKR',status:'Issued',amount:500}
     await rpc('Admin',invoice)
     const ticket={...base,id:'1'.repeat(32),kind:'ticket',owner:staff.Support,detail:'High',status:'Open'}
     await rpc('Admin',ticket)

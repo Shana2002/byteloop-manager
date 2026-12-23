@@ -55,11 +55,11 @@ test('comments require access, and team members cannot reassign other people’s
 
 test('finance, support and staff role changes are separate', () => {
   const invoice=initial.items.find(i=>i.kind==='invoice')
-  const action={type:'item',item:{...invoice,status:'Paid'}}
+  const action={type:'payment',id:crypto.randomUUID(),recordId:invoice.id,amount:invoice.amount,method:'Cash',date:day(),version:0}
   for(const actor of [team,manager,support]) assert.equal(update(initial,actor,action),initial)
   const paid=update(initial,finance,action)
   assert.equal(active(paid.items.find(i=>i.id===invoice.id)),false)
-  assert.equal(money(31505),'$315.05')
+  assert.equal(money(31505).replace(/\s/g,' '),'LKR 315.05')
   const role={type:'person',person:{...team,role:'Finance'}}
   assert.equal(update(initial,manager,role),initial)
   assert.ok(update(initial,admin,role).people.some(p=>p.id===team.id&&p.role==='Finance'))

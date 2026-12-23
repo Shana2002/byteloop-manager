@@ -4,6 +4,7 @@ import { createServer } from 'vite'
 import { database, staff } from './postgres.mjs'
 import { website, submission, digest } from './enquiries.mjs'
 import { customer, form, origin, tickets } from './tickets.mjs'
+import { billingJourney } from './billing-browser.mjs'
 
 // Auth and PostgREST HTTP transport are simulated. Each call runs the real RPC as a DB role.
 const {db,rpc}=await database()
@@ -300,11 +301,14 @@ try{
   await admin.getByLabel('Allow tickets and status checks').uncheck()
   await click('Save changes')
   await admin.locator('.source-row').filter({hasText:'Booking app'}).filter({hasText:'Paused'}).waitFor()
+  const finance=await open('Finance')
+  await billingJourney(finance)
+  await finance.close()
   await click('Account and sign out')
   await button(admin.getByRole('dialog'),'Sign out').click()
   await admin.getByLabel('Work email').waitFor()
   assert.deepEqual(errors,[])
-  console.log('Staff access, alerts, website routing, key rotation, in-app support, retries, status checks and private notes passed.')
+  console.log('Staff access, alerts, website routing, in-app support, private notes and manual LKR billing passed.')
 }finally{
   await browser.close()
   await server.close()

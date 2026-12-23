@@ -24,6 +24,7 @@ export function mutation(action:Action){
     case 'supportApp':
     case 'websiteSource':
       return {type:action.type,...action.source,keyHash:action.keyHash}
+    case 'payment':
     case 'readAssignments':
       return action
     case 'project': {
@@ -31,8 +32,8 @@ export function mutation(action:Action){
       return {type:'record',kind:'project',id,version,title,client,owner,status,date,detail:type,mark}
     }
     case 'item': {
-      const {id,kind,version=0,title,client,owner,status,date,detail,description,amount}=action.item
-      return {type:'record',id,kind,version,title,client,owner,status,date,detail,description,amount}
+      const {id,kind,version=0,title,client,owner,status,date,detail,description,amount,currency,tax,subscriptionId}=action.item
+      return {type:'record',id,kind,version,title,client,owner,status,date,detail,description,amount,currency,tax,subscriptionId,issue:action.issue}
     }
     case 'milestone':
       return {type:'milestone',projectId:action.projectId,...action.milestone,version:action.milestone.version??0}

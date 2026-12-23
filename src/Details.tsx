@@ -1,43 +1,14 @@
 import { useState } from 'react'
-import type { FormEvent, ReactNode } from 'react'
+import type { FormEvent } from 'react'
 import { Check, CheckCircle2, ChevronRight, Circle, Pencil, Plus, Send } from 'lucide-react'
-import { day, due, formatDate, id, labels, manages, money, progress, projectStates, projectTypes, roles, statuses } from './model'
+import { day, due, formatDate, id, labels, manages, progress, projectStates, projectTypes, roles, statuses } from './model'
 import type { Item, Kind, Milestone, Note, Person, Project, Role } from './model'
+import { Assignee, Form, Select, TextField } from './Fields'
+import type { Fields } from './Fields'
+import { BillingDetails, BillingTotals } from './BillingPanels'
+import { displayStatus } from './billing'
 import { useWorkspace } from './store'
 import { Avatar, Dialog, Empty, Mark, Owner, Status, itemTitle } from './ui'
-
-type Fields = (key:string)=>string
-function Form({children,label,onSave,onCancel}:{children:ReactNode;label:string;onSave:(get:Fields)=>void;onCancel?:()=>void}){
-  const {show,saving}=useWorkspace()
-  function submit(event:FormEvent<HTMLFormElement>){
-    event.preventDefault()
-    const values=new FormData(event.currentTarget)
-    onSave(k=>String(values.get(k)??'').trim())
-  }
-  return <form className="form" onSubmit={submit}>
-    {children}
-    <div className="form-footer"><button className="secondary" type="button" onClick={onCancel??(()=>show(null))}>Cancel</button>
-      <button className="primary" type="submit" disabled={saving}>{saving?'Saving…':label}</button></div>
-  </form>
-}
-function TextField({name,label,value='',type='text',required=true}:{name:string;label:string;value?:string;type?:string;required?:boolean}){
-  return <label>{label}<input name={name} type={type} defaultValue={value} required={required}
-    pattern={type==='text'?'.*\\S.*':undefined} minLength={1} maxLength={100}
-    min={type==='date'?'2000-01-01':undefined} max={type==='date'?'2100-12-31':undefined}/></label>
-}
-function Select({name,label,values,value}:{name:string;label:string;values:readonly string[];value?:string}){
-  return <label>{label}<select name={name} defaultValue={value}>{values.map(v=><option key={v}>{v}</option>)}</select></label>
-}
-function Assignee({value,kind}:{value?:string;kind?:Kind}){
-  const {data,user}=useWorkspace()
-  const staff=data.people.filter(p=>p.active!==false && (p.role==='Admin'|| (kind==='invoice'||kind==='subscription'?p.role==='Finance':
-    p.role==='Manager'|| (kind==='ticket'||kind==='lead'?p.role==='Support':p.role==='Team'))))
-  const unavailable=value && !staff.some(p=>p.id===value)
-  return <label>Assigned to<select name="owner" required defaultValue={unavailable?'':value??user.id}>
-    {unavailable&&<option value="" disabled>Choose an active assignee</option>}
-    {staff.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}
-  </select></label>
-}
 
 function Discussion({record}:{record:Project|Item}){
   const {save,panel,saving}=useWorkspace()
@@ -142,6 +113,8 @@ const fields:Record<Kind,string[]>={
 
 export function RecordView({item:i}:{item:Item}){
   const {show,data,items,user,live,go}=useWorkspace()
+  const locked=i.currency==='USD'||(i.kind==='invoice'&&['Paid','Void'].includes(i.status))||
+    (i.kind==='subscription'&&i.status==='Cancelled')
   const receipt=data.receipts?.[i.id]
   const ticket=data.appTickets?.[i.id]
   const campaign=receipt?.campaignId&&items.find(c=>c.id===receipt.campaignId&&c.kind==='campaign')
@@ -149,8 +122,8 @@ export function RecordView({item:i}:{item:Item}){
     ?Object.values(data.receipts??{}).filter(r=>r.campaignId===i.id).length:null
   const [,client,detail,date,description]=fields[i.kind]
   return <Dialog title={itemTitle(i)}><div className="details">
-    <div className="summary"><h2>{i.title}</h2><button className="secondary" onClick={()=>show({type:'editItem',id:i.id,kind:i.kind})}><Pencil/>Edit</button></div>
-    <dl><dt>Status</dt><dd><Status value={i.status}/></dd><dt>{client}</dt><dd>{i.client}</dd>
+    <div className="summary"><h2>{i.title}</h2>{!locked&&<button className="secondary" onClick={()=>show({type:'editItem',id:i.id,kind:i.kind})}><Pencil/>Edit</button>}</div>
+    <dl><dt>Status</dt><dd><Status value={displayStatus(i)}/></dd><dt>{client}</dt><dd>{i.client}</dd>
       {ticket&&<>
         <dt>Email address</dt><dd>{ticket.email}</dd>
         <dt>App</dt><dd>{ticket.appName}</dd>
@@ -172,9 +145,10 @@ export function RecordView({item:i}:{item:Item}){
       </>:<><dt>{date}</dt><dd>{formatDate(i.date,true)}</dd></>}
       {leads!==null&&<><dt>Website leads</dt><dd><button className="link"
         onClick={()=>go('Website leads','campaign/'+i.id)}>View leads ({leads})</button></dd></>}
-      {i.amount!==undefined&&<><dt>Amount</dt><dd>{money(i.amount)}</dd></>}
+      {i.amount!==undefined&&<BillingTotals item={i}/>}
       <dt>Assigned to</dt><dd><Owner id={i.owner} full/></dd></dl>
     {i.description && <><h3>{description}</h3><p>{i.description}</p></>}
+    {i.amount!==undefined&&<BillingDetails item={i}/>}
     <Discussion record={i}/>
   </div></Dialog>
 }
@@ -184,13 +158,12 @@ export function RecordForm({kind,item:i}:{kind:Kind;item?:Item}){
   const ticket=i&&data.appTickets?.[i.id]
   const [title,client,detail,date,description]=fields[kind]
   const back=i?()=>show({type:'record',id:i.id}):undefined
-  const billing=kind==='invoice'||kind==='subscription'
   function submit(get:Fields){
     const item:Item=i&&(submitted||ticket)?{...i,owner:get('owner'),status:get('status'),
         ...(ticket?{detail:get('detail'),date:get('date')}:{})}:
       {kind,id:i?.id??(live?id():id().slice(0,8)),version:i?.version,notes:i?.notes??[],owner:get('owner')||user.id,
       title:get('title'),client:get('client'),date:get('date'),detail:get('detail'),status:get('status'),
-      description:get('description'),amount:billing?Math.round(Number(get('amount'))*100):undefined}
+      description:get('description')}
     save({type:'item',item},labels[kind]+(i?' updated':' created'),{type:'record',id:item.id})
   }
   return <Dialog title={(i?'Edit ':'New ')+labels[kind].toLowerCase()} back={back}>
@@ -205,10 +178,9 @@ export function RecordForm({kind,item:i}:{kind:Kind;item?:Item}){
       </>:user.role==='Team'?<h3>{i?.title}</h3>:<>
         <TextField label={title} name="title" value={i?.title}/>
         <TextField label={client} name="client" value={i?.client}/>
-        {kind==='ticket'||kind==='subscription'?
-          <Select name="detail" label={detail} value={i?.detail} values={kind==='ticket'?['Normal','High','Low']:['Monthly','Quarterly','Yearly']}/>:
+        {kind==='ticket'?
+          <Select name="detail" label={detail} value={i?.detail} values={['Normal','High','Low']}/>:
           <TextField label={detail} name="detail" value={i?.detail} type={kind==='lead'?'email':'text'}/>}
-        {billing&&<label>Amount (USD)<input type="number" min="0.01" max="999999999" step="0.01" name="amount" required defaultValue={i?.amount?i.amount/100:''}/></label>}
         <TextField label={date} type="date" name="date" value={i?.date??day(kind==='lead'?0:7)}/>
         <Assignee value={i?.owner} kind={kind}/>
         <label>{description}<textarea rows={3} name="description" defaultValue={i?.description} maxLength={2000}/></label>

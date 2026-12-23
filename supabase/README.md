@@ -49,10 +49,18 @@ npx supabase@3.8.0 functions deploy support-tickets --remote=YOUR_PROJECT_REF --
 
 Both functions import `functions/_shared/intake.ts`. Deploy each function after changing shared code. The support endpoint authenticates the application server with an app key. The host app verifies the signed-in customer. Follow the [integration guide](../integrations/support-desk/README.md) for the component, route handler and API contract. The migration creates no app credentials or sample tickets.
 
+## Manual LKR billing
+
+Apply the billing migration and update the staff app together. Old forms without an explicit LKR currency are rejected. Existing untagged billing rows retain their USD display and stay read-only. New invoices and subscriptions store integer minor units in LKR. The invoice amount includes the optional tax amount. Read the [staff billing guide](../README.md#track-billing-in-lkr) for the workflow.
+
+Only active Admin and Finance members can manage billing. The database assigns sequential invoice numbers within each workspace and enforces one non-void invoice per subscription and renewal date. Staff saves use the original record version. The `payment` action uses a fresh UUID per payment or reversal. Retry the same action with its original ID if the response is lost. A repeated ID with different details is rejected. Check the history before recreating an uncertain entry after a browser reload.
+
+The database keeps receipts, reversals and renewal issues in `byteloop.billing_entries`. Staff cannot change or delete these entries directly. Posting a receipt or reversal, updating the invoice and recording the audit trail share a transaction. No payment gateway or additional server secrets are required.
+
 ## Data and limits
 
 - Staff permissions follow the [access matrix](../IMPLEMENTATION_PLAN.md). Team membership in a project follows ownership of the project or a milestone. Reassignment changes visibility. Project leads and milestone owners must be active operational staff.
-- The database stores one row per project or operations record, with separate milestones, notes and staff. Client names are stored on records. USD amounts use integer cents. Counts and search use the same filtered snapshot. The client refreshes on focus, on demand and every 30 seconds in a visible tab.
+- The database stores one row per project or operations record, with separate milestones, notes and staff. Client names are stored on records. Counts and search use the same filtered snapshot. The client refreshes on focus, on demand and every 30 seconds in a visible tab.
 - Each new open assignment or change of owner creates one pending alert for the recipient in the same transaction. Self-assignments count. Existing work remains visible without a retroactive badge. Closing the work, reassigning it or marking it read removes the pending alert. Reopening or editing work for the same owner leaves the read state unchanged.
 - The workspace response includes only the caller’s visible unread alerts. The `readAssignments` action takes a list of alert UUIDs. An older list cannot clear newer assignments. Marking work read does not alter the record version or status. Alerts are in-app only.
 - Version checks reject stale edits. Record writes, server-attributed notes and audit history commit together. The database-only audit table contains previous and new values. Review retention and backups before using customer data.

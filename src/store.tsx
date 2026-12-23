@@ -3,8 +3,10 @@ import { sampleData } from './seed'
 import type { Action, Data, Kind, Person, Section, workspace } from './model'
 
 export type Panel = {
-  type:'project'|'editProject'|'milestone'|'record'|'editItem'|'person'|'search'|'notifications'|'account'|'reset'|'menu'|'source'|'supportApp'
+  type:'project'|'editProject'|'milestone'|'record'|'editItem'|'person'|'search'|'notifications'|'account'|'reset'|'menu'|'source'|'supportApp'|'payment'
   id?:string
+  subscriptionId?:string
+  reverses?:string
   projectId?:string
   kind?:Kind
 }
@@ -32,6 +34,7 @@ export function restore() {
     const raw=localStorage.getItem(storageKey)
     const data:Data=raw?JSON.parse(raw):sampleData()
     if(!data.people?.length || !Array.isArray(data.projects) || !Array.isArray(data.items)) throw Error()
+    for(const item of data.items)if(item.amount!==undefined&&!item.currency)item.currency='USD'
     const session=localStorage.getItem(sessionKey) ?? 'admin'
     return {data,session,warning:''}
   } catch {

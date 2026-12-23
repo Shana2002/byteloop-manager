@@ -10,6 +10,7 @@ import { inbox } from './inbox'
 import type { Inbox as InboxData, WorkRow } from './inbox'
 import { Notifications } from './Notifications'
 import { ConnectionForm } from './Connections'
+import { BillingForm, PaymentForm } from './BillingPanels'
 import type { Action, Data, Person, Section } from './model'
 import { Context, restore, sessionKey, storageKey, useWorkspace } from './store'
 import type { Panel, Target } from './store'
@@ -102,7 +103,10 @@ function Overlay({panel,feed}:{panel:Panel;feed:InboxData}){
     case 'editProject':return manages(user)&&<ProjectForm project={project}/>
     case 'milestone':return <MilestoneForm project={project} milestone={project?.milestones.find(m=>m.id===panel.id)}/>
     case 'record':return item&&<RecordView item={item}/>
-    case 'editItem':return panel.kind&&<RecordForm kind={panel.kind} item={item}/>
+    case 'payment':return item?.kind==='invoice'&&<PaymentForm invoice={item} reverses={panel.reverses}/>
+    case 'editItem':return panel.kind==='invoice'||panel.kind==='subscription'?
+      <BillingForm kind={panel.kind} item={item} subscription={items.find(i=>i.id===panel.subscriptionId&&i.kind==='subscription')}/>:
+      panel.kind&&<RecordForm kind={panel.kind} item={item}/>
     case 'person':return allowed(user,'Team')&&<MemberForm person={data.people.find(p=>p.id===panel.id)}/>
     case 'reset':return !live&&user.role==='Admin'&&<Dialog title="Reset demo data?" center><div className="details">
       <p>This replaces all demo records and staff changes in this browser with the original examples.</p>
@@ -187,7 +191,7 @@ export default function Workspace({userId}:{userId?:string}){
       setError('')
     }
     // Preserve the form's original version so a background read cannot mask a conflict.
-    const editing=panel && ['editProject','editItem','milestone','person','source','supportApp'].includes(panel.type)
+    const editing=panel && ['editProject','editItem','milestone','person','source','supportApp','payment'].includes(panel.type)
     if(!editing || changedRole || removed) setData(latest)
     setWarning('')
   })

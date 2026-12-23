@@ -2,6 +2,7 @@ import { ArrowRight, ChevronRight, X, Search } from 'lucide-react'
 import { useLayoutEffect, useRef } from 'react'
 import type { ReactNode } from 'react'
 import { useWorkspace } from './store'
+import { balance, displayStatus, partial } from './billing'
 import { day, due, formatDate, money, progress, labels } from './model'
 import type { Item, Person, Project, Milestone } from './model'
 
@@ -39,7 +40,7 @@ export function Status({value}:{value:string}){
     ['At risk','Waiting','Paused','On hold'].includes(value)?'amber':
     ['Overdue','Payment failed','High'].includes(value)?'red':
     ['Closed','Draft','Cancelled','Void'].includes(value)?'gray':
-    ['In review','Scheduled','In progress','Contacted'].includes(value)?'purple':'blue'
+    ['In review','Scheduled','In progress','Contacted','Part paid'].includes(value)?'purple':'blue'
   return <span className={'status '+color}>{value}</span>
 }
 export function Heading({children,onMore}:{children:ReactNode;onMore?:()=>void}){
@@ -78,12 +79,13 @@ export function ItemList({list,compact=false}:{list:Item[];compact?:boolean}){
   if(!list.length) return <Empty>No records match this view.</Empty>
   return <div className={compact?'compact':''}>
     {list.map(i=><button className="item-row row" key={i.id} onClick={()=>show({type:'record',id:i.id})}>
-      <span className="stack"><strong>{i.title}</strong><small>{i.kind==='ticket'?'#'+i.id.slice(0,8)+' · ':''}{i.client}
+      <span className="stack"><strong>{i.title}</strong><small>{i.kind==='ticket'?'#'+i.id.slice(0,8)+' · ':i.kind==='invoice'?i.detail+' · ':''}{i.client}
         {data.receipts?.[i.id]&&' · '+data.receipts[i.id].source}
         {data.appTickets?.[i.id]&&' · '+data.appTickets[i.id].appName}</small></span>
-      {!compact && <><span className="detail-text">{i.amount!==undefined?money(i.amount):i.detail}</span>
+      {!compact && <><span className="detail-text">{partial(i)?money(balance(i))+' due':
+        i.amount!==undefined?money(i.amount,i.currency):i.detail}</span>
         <Owner id={i.owner}/></>}
-      <Status value={i.status}/>
+      <Status value={displayStatus(i)}/>
       <time dateTime={i.date}>{formatDate(i.date)}</time>
       <ChevronRight size={16}/>
     </button>)}

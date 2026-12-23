@@ -50,6 +50,26 @@ select { min-height: 42px; cursor: pointer }
 .connection-field small { grid-column:1/-1 }
 .connection-field button { min-height:42px }
 .details .campaign-link { white-space:normal; text-align:left; overflow-wrap:anywhere }
+.billing-summary { display:flex; flex-wrap:wrap; border-bottom:1px solid var(--line) }
+.billing-summary button { display:grid; flex:1 1 155px; min-width:0; justify-content:start; gap:5px; text-align:left;
+  padding:16px var(--edge); overflow-wrap:anywhere; white-space:normal }
+.billing-summary button:hover { background:var(--wash) }
+.billing-summary strong { font-size:1.0625rem; font-variant-numeric:tabular-nums }
+.invoice-amounts { display:grid; gap:12px; grid-template-columns:repeat(auto-fit,minmax(158px,1fr)) }
+.invoice-total,.billing-entry>div,.renewal-link { display:flex; align-items:center; gap:8px; justify-content:space-between; flex-wrap:wrap }
+.invoice-total { background:var(--wash); border-radius:8px; padding:12px 14px; font-variant-numeric:tabular-nums }
+.form input:read-only { background:var(--wash); color:var(--text) }
+.billing-entry { display:grid; gap:6px; padding:14px 0 }
+.billing-entry+.billing-entry,.renewal-link+.renewal-link { border-top:1px solid var(--line) }
+.billing-entry .link { justify-self:start; min-height:32px }
+.billing-actions { margin-top:14px }
+.details .billing-entry p { margin:0 }
+.renewal-link { padding:12px 0; width:100%; color:var(--active) }
+.renewal-link .stack small { white-space:normal }
+@media(max-width:440px){
+  .billing-summary button { display:flex; align-items:center; flex:1 1 100%; justify-content:space-between; padding-block:11px }
+  .billing-summary strong { font-size:.875rem }
+}
 hr { height: 1px; background: var(--line); border: 0; width: 100% }
 
 dialog { border: 0; color: var(--ink); padding: 0; max-width: 100%; overscroll-behavior: contain; background: white }

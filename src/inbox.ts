@@ -1,4 +1,5 @@
 import { active, day, due, labels } from './model.ts'
+import { billingDay, displayStatus } from './billing.ts'
 import type { Data, Kind, Person, Project, workspace } from './model.ts'
 import type { Panel } from './store'
 
@@ -24,12 +25,12 @@ export function inbox({projects,milestones,items}:ReturnType<typeof workspace>,d
       attention:!m.done&&m.date<=today,
     })),
     ...items.map((i):WorkRow=>({
-      title:i.title,description:labels[i.kind]+(i.kind==='ticket'?' #'+i.id.slice(0,8):'')+' · '+i.client+' · '+i.status+
+      title:i.title,description:labels[i.kind]+(i.kind==='ticket'?' #'+i.id.slice(0,8):i.kind==='invoice'?' '+i.detail:'')+' · '+i.client+' · '+displayStatus(i)+
         (i.kind==='ticket'&&i.detail==='High'?' · High priority':''),
       panel:{type:'record',id:i.id},kind:i.kind,date:i.date,owner:i.owner,open:active(i),
       attention:active(i)&&(['Payment failed','Overdue'].includes(i.status)
         ||i.kind==='ticket'&&(i.detail==='High'||i.date<today)||i.kind==='lead'&&i.status==='New'&&i.date===today
-        ||(i.kind==='invoice'||i.kind==='campaign')&&i.date<=today),
+        ||i.kind==='invoice'&&i.status==='Issued'&&i.date<=billingDay()||i.kind==='campaign'&&i.date<=today),
     })),
   ]
   const mine=rows.filter(r=>r.owner===user.id&&r.open)
