@@ -47,6 +47,14 @@ The function uses the project’s built-in server credentials for the [Auth invi
 
 The save RPC authorizes the Admin and checks for an existing account before any email is requested. When the account is missing, the function invites the address, then saves the membership as the same Admin with the returned Auth ID. If membership is uncertain, refresh Team first. Retry with the same address if the person is missing. The function will link an account that was created during the earlier attempt. Staff can request a fresh sign-in link from the login screen.
 
+### Customize the invitation email
+
+The subject is in [config.jsonc](./config.jsonc) under `auth.email.template.invite`. The [HTML body](./templates/invite.html) uses Supabase’s recipient, confirmation URL and Site URL. Keep `{{ .ConfirmationURL }}` on **Accept invitation**. The Site URL opens the staff sign-in screen if the invitation expires.
+
+1. Run `npm run preview:invite` and open the local file it prints. The sample uses disabled links. The copy buttons preserve the original template variables.
+2. For hosted delivery, open the target project’s [Email Templates](https://supabase.com/dashboard/project/_/auth/templates), choose **Invite user**, paste the subject and HTML from the preview, then save. The local file and Edge Function deployment do not update hosted Auth settings.
+3. Verify the project Site URL and SMTP delivery before inviting a staff member. If editing is unavailable, check [Supabase’s template requirements](https://supabase.com/docs/guides/auth/auth-email-templates). This setting affects all invitations for the project. Sign-in links and password resets have separate templates.
+
 ## Website intake
 
 Database setup leaves website intake unconfigured. Follow the [website integration guide](./website-intake.md) to deploy the Edge Function, register each source and connect a website server. Source creation, routing and key changes require an active Admin. Audit history omits the source key and its digest. Reassign any affected sources when revoking a staff member’s access.

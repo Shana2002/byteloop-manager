@@ -3,8 +3,21 @@ import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
 import { database, staff } from './postgres.mjs'
 import { invitations } from './invitations.mjs'
+import { invitation, preview } from '../scripts/preview-invite.mjs'
 
 const member={name:'New member',email:'New@Example.test',role:'Support'}
+
+test('ByteLoop invitations use the Auth acceptance link and keep the sample out of outgoing email',()=>{
+  const {subject,html}=invitation()
+  assert.match(subject,/ByteLoop Manager/)
+  assert.deepEqual([...html.matchAll(/href="([^"]+)"/g)].map(match=>match[1]),
+    ['{{ .ConfirmationURL }}','{{ .SiteURL }}'])
+  assert.match(html,/\{\{ \.Email \}\}/)
+  assert.doesNotMatch(html,/example\.test|<script|<form|<img|#preview/i)
+  const local=preview('https://xxxxxxxxxxxxxxxxxxxx.supabase.co')
+  assert.match(local,/dashboard\/project\/xxxxxxxxxxxxxxxxxxxx\/auth\/templates/)
+  assert.match(local,/alex@example\.test/)
+})
 
 test('staff invitation and membership',async t=>{
   const {db,rpc}=await database()
