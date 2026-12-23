@@ -7,12 +7,14 @@ import { preview } from 'vite'
 import { buildRelease } from '../scripts/build-release.mjs'
 import { checkAccessibility } from './accessibility.mjs'
 import { database, staff } from './postgres.mjs'
+import { invitations } from './invitations.mjs'
 import { website, submission, digest } from './enquiries.mjs'
 import { customer, form, origin, tickets } from './tickets.mjs'
 import { billingJourney } from './billing-browser.mjs'
 
 // Auth and PostgREST HTTP transport are simulated. Each call runs the real RPC as a DB role.
 const {db,rpc}=await database()
+const mail=invitations(db,rpc)
 const api='https://xxxxxxxxxxxxxxxxxxxx.supabase.co'
 const output=mkdtempDisposableSync(join(tmpdir(),'byteloop-release-'))
 const rules=JSON.parse(readFileSync('vercel.json','utf8')).headers
@@ -48,6 +50,12 @@ try{
       }
       if(request.headers().authorization!=='Bearer test-'+name)return respond({message:'Missing token'},401)
       if(path==='/auth/v1/logout')return respond({})
+      if(path==='/functions/v1/invite-member'){
+        const result=await mail.handle(new Request(request.url(),{
+          method:request.method(),headers:request.headers(),body:request.postData(),
+        }))
+        return respond(await result.json(),result.status)
+      }
       if(path==='/rest/v1/rpc/byteloop_workspace'||path==='/rest/v1/rpc/byteloop_save'){
         try{
           const change=path.endsWith('_save')?request.postDataJSON().change:undefined
@@ -161,6 +169,8 @@ try{
 
   const navigate=(page,name)=>page.locator('aside nav').getByText(name,{exact:true}).click()
   const manager=await open('Manager')
+  await navigate(manager,'Team')
+  assert.equal(await button(manager,'Add member').count(),0)
   await navigate(manager,'Marketing')
   await manager.locator('.item-row').filter({hasText:campaign.title}).waitFor()
   assert.equal(await manager.locator('aside').getByText('Billing').count(),0)
@@ -171,6 +181,27 @@ try{
     assert.ok(await admin.locator('dialog').evaluate(el=>el.scrollWidth<=el.clientWidth))
   }
   const desktop=()=>admin.setViewportSize({width:1280,height:860})
+  await click('Add member')
+  await smallScreen()
+  await checkAccessibility(admin,'Invite a member')
+  await field('Full name').fill('Jamie Example')
+  await admin.getByRole('combobox',{name:'Role'}).selectOption('Support')
+  await field('Work email').fill('team@example.test')
+  await click('Add to team')
+  await admin.getByRole('alert').filter({hasText:'member is inactive'}).waitFor()
+  assert.equal(await field('Full name').inputValue(),'Jamie Example')
+  await field('Work email').fill('jamie@example.test')
+  await click('Add to team')
+  await admin.getByText('Member added and invitation sent',{exact:true}).waitFor()
+  await admin.locator('.person-row').filter({hasText:'Jamie Example'}).getByText('Support').waitFor()
+  await desktop()
+  await click('Add member')
+  await field('Full name').fill('Existing account')
+  await field('Work email').fill('unassigned@example.test')
+  await click('Add to team')
+  await admin.getByText('Member added',{exact:true}).waitFor()
+  await admin.getByText('Existing account',{exact:true}).waitFor()
+  assert.deepEqual(mail.sent,['jamie@example.test'])
   await navigate(admin,'Settings')
   await checkAccessibility(admin,'Integration settings')
   await click('Add source')

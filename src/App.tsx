@@ -19,7 +19,7 @@ import { MemberForm, MilestoneForm, ProjectForm, ProjectView, RecordForm, Record
 import { Settings, Work } from './Work'
 import Overview from './Overview'
 import { AuthPage } from './Auth'
-import { AccessError, requestWorkspace, supabase } from './supabase'
+import { AccessError, addMember, requestWorkspace, supabase } from './supabase'
 
 const icons:Record<Section,LucideIcon>={
   Overview:LayoutGrid,Projects:FolderKanban,Milestones:Flag,Marketing:Megaphone,Tickets:Ticket,
@@ -272,7 +272,14 @@ export default function Workspace({userId}:{userId?:string}){
     setSaving(true)
     setError('')
     try{
-      const updated=live?await requestWorkspace(supabase!,session,action):update(data,user,action)
+      let updated:Data
+      if(live&&action.type==='person'&&!action.person.version){
+        const result=await addMember(supabase!,session,action)
+        updated=result.workspace
+        if(result.invited)message='Member added and invitation sent'
+      }else{
+        updated=live?await requestWorkspace(supabase!,session,action):update(data,user,action)
+      }
       if(updated===data)throw new Error('This change is unavailable for your account.')
       setData(updated)
       if(live)setWarning('')

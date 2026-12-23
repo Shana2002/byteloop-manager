@@ -2,7 +2,7 @@
 
 ## Current development status
 
-The [Supabase implementation](./supabase/README.md) covers password and email-link sign-in, role and workspace checks, audited edits, projects, milestone assignments, discussions and manual operations records. Project membership follows assignments. The bell shows personal assignments, persistent unread alerts and urgent work. Staff invitations start in Supabase Auth.
+The [Supabase implementation](./supabase/README.md) covers password and email-link sign-in, role and workspace checks, audited edits, projects, milestone assignments, discussions and manual operations records. Project membership follows assignments. The bell shows personal assignments, persistent unread alerts and urgent work. Admins invite staff from Team through Supabase Auth.
 
 Phase 4 adds [website intake](./supabase/website-intake.md), owner routing, optional campaign attribution, receipt history and consent details. Phase 5 adds an [in-app support desk](./integrations/support-desk/README.md) for applications built by ByteLoop. Each host app needs its own connection and delivery test before rollout. Phase 6 adds [manual LKR billing](./README.md#track-billing-in-lkr).
 

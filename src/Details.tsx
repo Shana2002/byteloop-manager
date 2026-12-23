@@ -195,19 +195,19 @@ export function MemberForm({person}:{person?:Person}){
   function submit(get:Fields){
     save({type:'person',email:get('email'),person:{id:person?.id??id(),name:get('name'),
       version:person?.version,active:!live||!person||person.id===user.id||get('active')==='on',
-      role:(get('role')||'Admin') as Role,color:person?.color??'teal'}},
+      role:(get('role')||person?.role||'Team') as Role,color:person?.color??'teal'}},
       person?'Member updated':live?'Member added':'Demo member added')
   }
   return <Dialog title={person?'Member details':'Add member'}>
-    {user.role==='Admin'?<Form label={person?'Save changes':'Add member'} onSave={submit}>
+    {user.role==='Admin'?<Form label={person?'Save changes':live?'Add to team':'Add member'} onSave={submit}>
       <TextField name="name" label="Full name" value={person?.name}/>
-      {live&&!person&&<TextField name="email" label="Work email" type="email"/>}
+      {live&&!person&&<label>Work email<input name="email" type="email" autoComplete="off" required maxLength={254}/></label>}
       {person?.id===user.id?<p>Your current administrator role is locked.</p>:
         <Select label="Role" name="role" values={roles} value={person?.role??'Team'}/>}
       {live?person?person.id!==user.id&&<>
         <label className="checkbox"><input name="active" type="checkbox" defaultChecked={person.active}/>Active member</label>
         <small>Clearing this removes workspace access. Existing assignments and messages stay on file.</small>
-      </>:<small>Invite this person in Supabase Auth first, then enter the same email here to grant workspace access.</small>
+      </>:<small>New members receive an email invitation. People who already have a sign-in account get access immediately without another email.</small>
         :<small>Demo roles change which records this account can open. No invitations are sent.</small>}
     </Form>:person&&<div className="details"><Avatar person={person}/><h2>{person.name}</h2><p>{person.role}</p></div>}
   </Dialog>

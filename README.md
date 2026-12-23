@@ -10,6 +10,12 @@ For shared data, run `npx supabase@3.6.0 login` and `npm run supabase:setup`, th
 
 Development without either Supabase variable opens the labeled demo. A partial configuration shows a setup error. Production builds require Supabase settings unless you explicitly set `VITE_DEMO=true` with both connection variables unset. Connected sessions never import browser demo data.
 
+## Invite staff
+
+As an Admin, open **Team → Add member**, enter a full name and work email, choose the role and select **Add to team**. ByteLoop emails an invitation to new addresses. Existing sign-in accounts without a workspace get access immediately. To restore an inactive member, open their details and select **Active member**.
+
+For hosted email delivery, check the [staff invitation setup](./supabase/README.md#first-administrator-and-staff). New staff can follow their invitation link and use **Email me a sign-in link** for future visits.
+
 ## Check assignments
 
 Open the bell for **My assignments** and **Needs attention**. The number on the bell counts unread assignments, including work you assign to yourself. A red dot means there are urgent items and no unread assignments.

@@ -47,6 +47,26 @@ export function mutation(action:Action){
 }
 
 export class AccessError extends Error {}
+function checkedWorkspace(data:Data & {userId:string},userId:string):Data{
+  if(!data || data.userId!==userId || !data.people?.some(p=>p.id===userId && p.active)){
+    throw new AccessError('This account has no active workspace. Ask your administrator to check your membership.')
+  }
+  return data
+}
+
+export async function addMember(client:SupabaseClient,userId:string,action:Extract<Action,{type:'person'}>){
+  const {data,error,response}=await client.functions.invoke('invite-member',{
+    body:{email:action.email,name:action.person.name,role:action.person.role},timeout:35000,
+  })
+  if(error){
+    if(response?.status===401)throw new Error('Sign in again to add a member.')
+    const failure=await response?.json().catch(()=>null)
+    if(typeof failure?.message==='string'&&failure.message)throw new Error(failure.message)
+    throw new Error('Could not confirm the invitation. Refresh Team before trying again with the same email.')
+  }
+  return {workspace:checkedWorkspace(data?.workspace,userId),invited:data.invited===true}
+}
+
 export async function requestWorkspace(client:SupabaseClient,userId:string,action?:Action):Promise<Data>{
   const query=action?client.rpc('byteloop_save',{change:mutation(action)}):client.rpc('byteloop_workspace')
   const {data,error}=await query.abortSignal(AbortSignal.timeout(15000))
@@ -57,8 +77,5 @@ export async function requestWorkspace(client:SupabaseClient,userId:string,actio
     if(error.code?.startsWith('22') || error.code?.startsWith('23')) throw new Error('Check the values and assignee, then try again.')
     throw new Error(action?'Could not confirm the save. Refresh before retrying.':'Could not load the workspace. Check your connection and Supabase setup.')
   }
-  if(!data || data.userId!==userId || !data.people?.some((p:Data['people'][number])=>p.id===userId && p.active)){
-    throw new AccessError('This account has no active workspace. Ask your administrator to check your membership.')
-  }
-  return data
+  return checkedWorkspace(data,userId)
 }

@@ -1,6 +1,6 @@
 # ByteLoop on Supabase
 
-Use a dedicated project. Keep the `byteloop` schema outside the Data API’s exposed schemas. The staff app calls only `public.byteloop_workspace()` and `public.byteloop_save(change jsonb)`. Both require a signed-in account with active staff membership. The Data API restricts `public.byteloop_receive_enquiry` and `public.byteloop_support_ticket` to the service role.
+Use a dedicated project. Keep the `byteloop` schema outside the Data API’s exposed schemas. The staff app uses `public.byteloop_workspace()` and `public.byteloop_save(change jsonb)` for staff data. Both require a signed-in account with active staff membership. The `invite-member` Edge Function calls the save RPC with the administrator’s own session. The Data API restricts `public.byteloop_receive_enquiry` and `public.byteloop_support_ticket` to the service role.
 
 ## Hosted setup
 
@@ -32,8 +32,20 @@ With Docker running, use `npx supabase@3.6.0 start` from the project root. Use t
 1. For a hosted project, disable public sign-ups and anonymous sign-ins in Auth. Set the site URL and allowed redirects to the app origin. Local development uses `http://127.0.0.1:5173`. Set up email delivery before using invitations or sign-in links with real staff.
 2. In Supabase Auth, invite the first administrator or create a confirmed user with a password. In the SQL editor, open [bootstrap.sql](./bootstrap.sql), replace the two placeholders with that person’s email and display name, and run once. The script refuses to create another workspace and rolls back if the email is missing.
 3. Start or restart `npm run dev`. Sign in with a password or an email link. Verify that the workspace starts empty. An Auth account without staff membership gets no access.
-4. Invite additional staff through Supabase Auth. In ByteLoop, open **Team → Add member** and use the same email, their name and intended role. The app does not send invitations. Each Auth account belongs to one workspace.
+4. Deploy the invitation function below. In ByteLoop, open **Team → Add member** as an Admin. Enter the work email, name and role, then choose **Add to team**. Supabase Auth sends an invitation for a new email. An existing account without a workspace is linked immediately. Each Auth account belongs to one workspace.
 5. To revoke access, clear **Active member**. The next database request checks membership again. Reassign outstanding work separately. Saved history preserves the original author.
+
+### Staff invitation setup
+
+Apply the member invitations migration and deploy the function from the repository root. Keep JWT verification enabled.
+
+```sh
+npx supabase@3.8.0 functions deploy invite-member --remote=YOUR_PROJECT_REF --use-api
+```
+
+The function uses the project’s built-in server credentials for the [Auth invite](https://supabase.com/docs/reference/javascript/auth-admin-inviteuserbyemail). It uses the project Site URL for the email link. Set that URL to the staff app origin. Configure [custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp) for staff outside the Supabase project team. Test delivery to an approved mailbox before rollout.
+
+The save RPC authorizes the Admin and checks for an existing account before any email is requested. When the account is missing, the function invites the address, then saves the membership as the same Admin with the returned Auth ID. If membership is uncertain, refresh Team first. Retry with the same address if the person is missing. The function will link an account that was created during the earlier attempt. Staff can request a fresh sign-in link from the login screen.
 
 ## Website intake
 
@@ -47,7 +59,7 @@ After applying the migrations on a new project, deploy the support function from
 npx supabase@3.8.0 functions deploy support-tickets --remote=YOUR_PROJECT_REF --use-api
 ```
 
-Both functions import `functions/_shared/intake.ts`. Deploy each function after changing shared code. The support endpoint authenticates the application server with an app key. The host app verifies the signed-in customer. Follow the [integration guide](../integrations/support-desk/README.md) for the component, route handler and API contract. The migration creates no app credentials or sample tickets.
+The invitation, website and support functions import `functions/_shared/intake.ts`. Deploy affected functions after changing shared code. The support endpoint authenticates the application server with an app key. The host app verifies the signed-in customer. Follow the [integration guide](../integrations/support-desk/README.md) for the component, route handler and API contract. The migration creates no app credentials or sample tickets.
 
 ## Manual LKR billing
 
