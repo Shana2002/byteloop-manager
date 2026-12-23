@@ -52,8 +52,9 @@ function SideNav(){
       })}
     </nav>
     <div className="nav-foot">
-      <button className="account" onClick={()=>show({type:'account'})} aria-label={live?'Account and sign out':'Switch account or sign out'}>
-        <Avatar person={user}/><span className="stack"><strong>{user.name}</strong>
+      <button className="account" onClick={()=>show({type:'account'})}
+        aria-label={user.name+' '+user.role+' · '+(live?'Account and sign out':'Switch account or sign out')}>
+        <span aria-hidden="true"><Avatar person={user}/></span><span className="stack"><strong>{user.name}</strong>{' '}
           <small>{user.role}</small></span><ChevronsUpDown size={17}/>
       </button>
     </div>
@@ -142,8 +143,8 @@ function Shell(){
         {ctx.live?<button className="icon" aria-label="Refresh workspace" title="Refresh workspace" onClick={ctx.refresh}>
           <RefreshCw/>
         </button>:<span className="demo">Demo data</span>}
-        <button className="search-trigger" aria-label="Search workspace" onClick={()=>show({type:'search'})}>
-          <Search size={17}/><span>Search</span><kbd>Ctrl K</kbd>
+        <button className="search-trigger" aria-label="Search workspace" aria-keyshortcuts="Control+k Meta+k" onClick={()=>show({type:'search'})}>
+          <Search size={17}/><span>Search</span><kbd aria-hidden="true" data-shortcut="Ctrl K"/>
         </button>
         <button className="icon bell" title={bellLabel} aria-label={bellLabel} onClick={()=>show({type:'notifications'})}>
           <Bell/>{count>0?<span>{count>99?'99+':count}</span>:feed.urgent.length>0&&<i/>}

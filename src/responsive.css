@@ -135,6 +135,11 @@
   .demo::before { display:none }
   .block-title .link svg { display:none }
 }
+@media(max-height:800px) {
+  .nav-inner nav { padding-top:10px }
+  .nav-group { margin-bottom:14px; gap:2px }
+  .nav-foot { padding-block:9px }
+}
 @media(prefers-reduced-motion:reduce) {
   *,*::before,*::after { transition:none !important; animation:none !important }
 }

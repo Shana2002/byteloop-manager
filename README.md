@@ -4,7 +4,7 @@ A React and TypeScript staff workspace with Supabase Auth and PostgreSQL. Staff 
 
 ## Run locally
 
-Use Node.js 24 with npm. From the project root, install dependencies with `npm install` and start Vite with `npm run dev`. On Windows PowerShell you can use `npm.cmd`. Open the local address Vite prints, usually [127.0.0.1:5173](http://127.0.0.1:5173/).
+Use current Node.js 24 with npm. From the project root, install dependencies with `npm ci` and start Vite with `npm run dev`. On Windows PowerShell you can use `npm.cmd`. Open the local address Vite prints, usually [127.0.0.1:5173](http://127.0.0.1:5173/).
 
 For shared data, run `npx supabase@3.6.0 login` and `npm run supabase:setup`, then [add the first administrator](./supabase/README.md#first-administrator-and-staff). Alternatively, configure a local Supabase stack. Restart Vite after setting the environment.
 
@@ -48,13 +48,19 @@ Demo accounts share browser local storage at the same origin. Use one tab at a t
 
 ## Check the implementation
 
+Install Chromium once with `npx playwright install chromium`. Run `npm run verify` for the [GitHub Actions checks](./.github/workflows/verify.yml). The rehearsal uses synthetic accounts and an isolated PostgreSQL database. It needs no Supabase credentials.
+
+Follow the [release guide](./docs/RELEASE.md) for Vercel settings, staff acceptance tests, the read-only database check, backup recovery and rollback. Use the release build for the hosted staff app.
+
 | Command | Purpose |
 | --- | --- |
-| `npm test` | Run migration, bootstrap, access, billing, provisioning, support desk, website intake and model tests |
-| `npm run test:supabase` | Exercise the staff app and embedded support form in Chromium against isolated PostgreSQL with simulated Auth and HTTP transport |
-| `npm run build` | Check TypeScript and generate the production UI in `dist/` |
+| `npm run verify` | Check types, run the test suite and exercise both browser journeys in isolation |
+| `npm test` | Test migrations, access, billing, provisioning, integrations, release safeguards and recovery from a local database snapshot |
+| `npm run test:supabase` | Build and exercise the staff release and embedded support form in Chromium with simulated Auth and HTTP transport |
+| `npm run build:release` | Build and inspect the Vercel staff app in `dist/` using hosted Supabase settings. Demo mode is disabled. |
+| `npm run build` | Check TypeScript and build the UI for local preview, including an explicitly configured demo |
 | `npm run preview` | Serve the compiled UI locally |
-| `npm run test:browser` | Run the demo walkthrough against a demo dev server. Install Chromium with `npx playwright install chromium` first if needed. Set `APP_URL` to use another local address. |
+| `npm run test:browser` | Start a local demo and check responsive layouts, keyboard interaction and accessibility. Set `APP_URL` to use an existing local demo. |
 
 ## Project files
 

@@ -4,7 +4,9 @@
 
 The [Supabase implementation](./supabase/README.md) covers password and email-link sign-in, role and workspace checks, audited edits, projects, milestone assignments, discussions and manual operations records. Project membership follows assignments. The bell shows personal assignments, persistent unread alerts and urgent work. Staff invitations start in Supabase Auth.
 
-Phase 4 adds [website intake](./supabase/website-intake.md), owner routing, optional campaign attribution, receipt history and consent details. Phase 5 adds an [in-app support desk](./integrations/support-desk/README.md) for applications built by ByteLoop. Each host app needs its own connection and delivery test before rollout. Phase 6 adds [manual LKR billing](./README.md#track-billing-in-lkr). Phase 7 covers release checks.
+Phase 4 adds [website intake](./supabase/website-intake.md), owner routing, optional campaign attribution, receipt history and consent details. Phase 5 adds an [in-app support desk](./integrations/support-desk/README.md) for applications built by ByteLoop. Each host app needs its own connection and delivery test before rollout. Phase 6 adds [manual LKR billing](./README.md#track-billing-in-lkr).
+
+Phase 7 adds a [Vercel release build and rollout guide](./docs/RELEASE.md), GitHub Actions and a local release rehearsal. Automated checks use sample data to exercise all five roles, accessibility, restoration, retained audit entries, alerts and failed delivery retries. Hosted recovery, pilot sessions with real staff, approval of retention and imports, deployment and live integration checks remain rollout work.
 
 ## First delivery
 

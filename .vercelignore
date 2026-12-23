@@ -1,0 +1,17 @@
+.env*
+**/.env*
+*.bundle
+*.log
+.github/
+.impeccable/
+node_modules/
+dist/
+playwright-report/
+test-results/
+tests/
+docs/
+supabase/.temp/
+supabase/.branches/
+supabase/migrations/
+supabase/*.sql
+scripts/setup-supabase.mjs

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { checkAccessibility } from './accessibility.mjs'
 
 export async function billingJourney(page){
   const click=name=>page.getByRole('button',{name,exact:true}).click()
@@ -19,6 +20,7 @@ export async function billingJourney(page){
   await field('Status').selectOption('Issued')
   await field('Due date').fill('2025-10-19')
   await mobile()
+  await checkAccessibility(page,'Mobile invoice entry')
   await click('Create invoice')
   await dialog.getByText('INV-000001',{exact:true}).waitFor()
   await dialog.getByText('Overdue',{exact:true}).waitFor()

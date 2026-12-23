@@ -10,9 +10,8 @@ export function Brand() {
   return <div className="brand"><img src="/byteloop.svg" width="34" height="34" alt=""/>ByteLoop</div>
 }
 export function Avatar({person}:{person:Person}){
-  return <span className={'avatar '+person.color} title={person.name} aria-label={person.name}>
-    {person.name.split(/\s+/).slice(0,2).map(n=>n[0]).join('').toUpperCase()}
-  </span>
+  const initials=person.name.split(/\s+/).slice(0,2).map(n=>n[0]).join('').toUpperCase()
+  return <span className={'avatar '+person.color} role="img" title={person.name} aria-label={person.name} data-initials={initials}/>
 }
 export function Owner({id,full=false}:{id:string;full?:boolean}){
   const {data}=useWorkspace()

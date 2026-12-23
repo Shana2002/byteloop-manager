@@ -35,6 +35,10 @@ export async function database(){
       select $1,id,$2,$3 from byteloop.workspaces where name=$4
     `, [id,name,name==='Outside'?'Admin':name,name==='Outside'?'Other':'ByteLoop'])
   }
+  return workspaceClient(db)
+}
+
+export function workspaceClient(db){
   const as = (name,sql,params=[]) => db.transaction(async tx=>{
     await tx.exec(name==='anon'?'set local role anon':'set local role authenticated')
     if(name!=='anon') await tx.query("select set_config('request.jwt.claim.sub',$1,true)",[staff[name]])

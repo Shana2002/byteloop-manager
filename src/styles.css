@@ -91,6 +91,8 @@ aside { position: sticky; top: 0; height: 100dvh; background: var(--wash); borde
 .account .stack { flex: 1; gap: 0 }
 .account svg { color: var(--muted) }
 .account .avatar { height: 36px; width: 36px; background: #dde5ff; color: #334ed1; font-size: .9375rem }
+.avatar::before { content:attr(data-initials) }
+kbd::before { content:attr(data-shortcut) }
 header { display: flex; align-items: center; height: 68px; padding: 0 var(--gutter); border-bottom: 1px solid var(--line); gap: 17px }
 .desktop-toggle { margin-left: -8px; color: #59667a }
 .mobile-toggle { display: none }

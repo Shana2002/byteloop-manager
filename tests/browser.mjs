@@ -1,13 +1,22 @@
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
+import { demoServer } from './demo-server.mjs'
+import { checkAccessibility } from './accessibility.mjs'
 
 const browser = await chromium.launch()
+const override=process.argv.includes('--isolated')?undefined:process.env.APP_URL
+let server
 try {
+  if(!override)server=await demoServer()
   const p = await browser.newPage({viewport:{width:1440,height:900}})
-  await p.goto(process.env.APP_URL ?? 'http://127.0.0.1:5173')
+  const url=override || server.resolvedUrls.local[0]
+  if(!override)await p.route('**/*',route=>route.request().url().startsWith(url)?route.continue():route.abort())
+  await p.goto(url)
+  await p.getByText('Demo data',{exact:true}).first().waitFor({timeout:10000})
   await exercise(p,()=>p.reload())
 } finally {
   await browser.close()
+  await server?.close()
 }
 
 async function exercise(p,reload) {
@@ -20,13 +29,21 @@ async function exercise(p,reload) {
   const nav=name=>p.locator('aside nav button').filter({hasText:name}).click()
   const close=()=>click('Close')
   const account=async name=>{
-    await click('Switch account or sign out')
+    await p.getByRole('button',{name:/Switch account or sign out$/}).click()
     await p.locator('dialog .person-row').filter({hasText:name}).click()
   }
   const checkWidth=async()=>{
     assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth))
   }
   await p.getByRole('heading',{name:/Hansaka/}).waitFor()
+  await checkAccessibility(p,'Overview')
+  const search=button('Search workspace')
+  await search.focus()
+  await p.keyboard.press('Enter')
+  await p.getByRole('dialog',{name:'Search workspace'}).waitFor()
+  assert.ok(await p.getByRole('searchbox').evaluate(el=>el===document.activeElement))
+  await p.keyboard.press('Escape')
+  assert.ok(await search.evaluate(el=>el===document.activeElement))
   await click('New project')
   await click('Create project')
   assert.ok(await field('Project name').evaluate(e=>!e.validity.valid))
@@ -124,7 +141,10 @@ async function exercise(p,reload) {
     await checkWidth()
     assert.ok(await p.locator('.project-grid time').first().isVisible())
   }
+  await p.setViewportSize({width:320,height:740})
   await click('Open navigation')
+  await checkAccessibility(p,'Mobile navigation')
+  assert.ok(await p.locator('dialog .account').evaluate(el=>el.getBoundingClientRect().bottom<=innerHeight))
   await p.locator('dialog nav').getByText('Milestones').click()
   await p.locator('.milestone-row').first().click()
   await checkWidth()

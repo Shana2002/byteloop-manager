@@ -30,6 +30,9 @@ export function useWorkspace(){
 export const storageKey = 'byteloop.workspace.v1'
 export const sessionKey = 'byteloop.user.v1'
 export function restore() {
+  if(!import.meta.env.DEV&&import.meta.env.VITE_DEMO!=='true'){
+    throw new Error('Demo data is disabled in this build.')
+  }
   try {
     const raw=localStorage.getItem(storageKey)
     const data:Data=raw?JSON.parse(raw):sampleData()

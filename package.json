@@ -8,11 +8,14 @@
     "supabase:setup": "node scripts/setup-supabase.mjs",
     "typecheck": "tsc --noEmit",
     "build": "tsc --noEmit && vite build",
+    "build:release": "tsc --noEmit && node scripts/build-release.mjs",
     "preview": "vite preview",
     "test": "node --experimental-strip-types --test --test-isolation=none tests/*.test.mjs",
     "test:browser": "node tests/browser.mjs",
-    "test:supabase": "node tests/supabase-browser.mjs"
+    "test:supabase": "node tests/supabase-browser.mjs",
+    "verify": "npm run typecheck && npm test && npm run test:browser -- --isolated && npm run test:supabase"
   },
+  "engines": { "node": "24.x" },
   "dependencies": {
     "@fontsource/inter": "5.3.0",
     "@supabase/supabase-js": "2.121.0",
@@ -24,6 +27,7 @@
     "@electric-sql/pglite": "0.3.16",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
+    "axe-core": "4.14.1",
     "playwright": "1.63.0",
     "typescript": "5.9.3",
     "vite": "8.3.5"

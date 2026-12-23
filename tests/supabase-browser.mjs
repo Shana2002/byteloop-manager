@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict'
+import { mkdtempDisposableSync, readFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { chromium } from 'playwright'
-import { createServer } from 'vite'
+import { preview } from 'vite'
+import { buildRelease } from '../scripts/build-release.mjs'
+import { checkAccessibility } from './accessibility.mjs'
 import { database, staff } from './postgres.mjs'
 import { website, submission, digest } from './enquiries.mjs'
 import { customer, form, origin, tickets } from './tickets.mjs'
@@ -8,27 +13,31 @@ import { billingJourney } from './billing-browser.mjs'
 
 // Auth and PostgREST HTTP transport are simulated. Each call runs the real RPC as a DB role.
 const {db,rpc}=await database()
-const api='http://127.0.0.1:58678'
-const server=await createServer({
-  envDir:false,
-  define:{
-    'import.meta.env.VITE_SUPABASE_URL':JSON.stringify(api),
-    'import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY':JSON.stringify('sb_publishable_browser_test'),
-  },
-  server:{host:'127.0.0.1',port:0},
-})
+const api='https://xxxxxxxxxxxxxxxxxxxx.supabase.co'
+const output=mkdtempDisposableSync(join(tmpdir(),'byteloop-release-'))
+const rules=JSON.parse(readFileSync('vercel.json','utf8')).headers
+const headers=Object.fromEntries(rules.find(rule=>rule.source==='/(.*)').headers.map(h=>[h.key,h.value]))
 const errors=[]
-const browser=await chromium.launch()
+let browser,server
 try{
-  await server.listen()
+  await buildRelease({VITE_SUPABASE_URL:api,VITE_SUPABASE_PUBLISHABLE_KEY:'sb_publishable_synthetic_browser_key'},output.path)
+  server=await preview({
+    configFile:false,envDir:false,build:{outDir:output.path},preview:{host:'127.0.0.1',port:0,headers},
+  })
+  browser=await chromium.launch()
   const url=server.resolvedUrls.local[0]
   const button=(page,name)=>page.getByRole('button',{name,exact:true})
   async function open(name){
     const page=await browser.newPage({viewport:{width:1280,height:860}})
     page.setDefaultTimeout(7000)
     page.on('pageerror',err=>errors.push(err.message))
-    await page.route(api+'/**',async route=>{
+    await page.route('**/*',async route=>{
       const request=route.request()
+      if(request.url().startsWith(url))return route.continue()
+      if(!request.url().startsWith(api+'/')){
+        errors.push('Unexpected external request')
+        return route.abort()
+      }
       const path=new URL(request.url()).pathname
       const respond=(json,status=200)=>route.fulfill({json,status,headers:{'access-control-allow-origin':'*'}})
       if(path==='/auth/v1/token'){
@@ -50,10 +59,12 @@ try{
       errors.push('Unexpected request to '+path)
       return respond({},404)
     })
-    await page.goto(url)
+    const response=await page.goto(url)
+    assert.match(response.headers()['content-security-policy'],/script-src 'self'/)
     await page.getByLabel('Work email').waitFor()
     await page.setViewportSize({width:320,height:740})
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+    if(name==='Admin')await checkAccessibility(page,'Mobile sign-in')
     await page.setViewportSize({width:1280,height:860})
     await page.getByLabel('Work email').fill(name.toLowerCase()+'@example.test')
     await page.getByLabel('Password').fill('test-only')
@@ -65,7 +76,9 @@ try{
   const click=name=>button(admin,name).click()
   await admin.locator('h1').filter({hasText:'Admin'}).waitFor()
   assert.equal(await admin.locator('.demo,.history,.delta').count(),0)
+  await checkAccessibility(admin,'Staff overview')
   await click('New project')
+  await checkAccessibility(admin,'New project')
   await admin.getByLabel('Project name').fill('Shared project')
   await admin.getByLabel('Client').fill('Example')
   await click('Create project')
@@ -79,6 +92,7 @@ try{
   await click('Close')
   await admin.getByRole('button',{name:/Notifications, 1 unread assignment/}).click()
   await admin.locator('.notification-row').filter({hasText:'Shared project'}).waitFor()
+  await checkAccessibility(admin,'Assignment notifications')
   assert.equal(await admin.locator('dialog').getByText('Review layout',{exact:true}).count(),0)
   await click('Mark all as read')
   await admin.getByRole('heading',{name:'Open assignments'}).waitFor()
@@ -146,6 +160,11 @@ try{
   await team.getByLabel('Work email').waitFor()
 
   const navigate=(page,name)=>page.locator('aside nav').getByText(name,{exact:true}).click()
+  const manager=await open('Manager')
+  await navigate(manager,'Marketing')
+  await manager.locator('.item-row').filter({hasText:campaign.title}).waitFor()
+  assert.equal(await manager.locator('aside').getByText('Billing').count(),0)
+  await manager.close()
   const field=name=>admin.getByLabel(name,{exact:true})
   const smallScreen=async()=>{
     await admin.setViewportSize({width:320,height:740})
@@ -153,6 +172,7 @@ try{
   }
   const desktop=()=>admin.setViewportSize({width:1280,height:860})
   await navigate(admin,'Settings')
+  await checkAccessibility(admin,'Integration settings')
   await click('Add source')
   await admin.getByLabel('Source name').fill('Main contact form')
   await admin.getByLabel('Assigned to').selectOption(staff.Support)
@@ -236,10 +256,11 @@ try{
   app.setDefaultTimeout(7000)
   app.on('pageerror',err=>errors.push(err.message))
   let lost=true
-  await app.route(origin+'/**',async route=>{
+  await app.route('**/*',async route=>{
     const req=route.request()
+    if(!req.url().startsWith(origin+'/'))return route.abort()
     const path=new URL(req.url()).pathname
-    if(path==='/')return route.fulfill({contentType:'text/html',body:'<byteloop-support></byteloop-support>'})
+    if(path==='/')return route.fulfill({contentType:'text/html',body:'<!doctype html><html lang="en"><title>Booking support</title><main><byteloop-support></byteloop-support></main></html>'})
     if(path!=='/api/support')return route.abort()
     assert.equal(req.headers()['x-byteloop-key'],undefined)
     const payload=req.postData()
@@ -254,6 +275,7 @@ try{
   })
   await app.goto(origin)
   await app.addScriptTag({path:'integrations/support-desk/desk.js'})
+  await checkAccessibility(app,'Embedded support form')
   await app.getByLabel('Subject').fill(form.subject)
   await app.getByLabel('What happened?').fill(form.body)
   await app.getByLabel('Priority').selectOption('High')
@@ -304,13 +326,14 @@ try{
   const finance=await open('Finance')
   await billingJourney(finance)
   await finance.close()
-  await click('Account and sign out')
+  await admin.getByRole('button',{name:/Account and sign out$/}).click()
   await button(admin.getByRole('dialog'),'Sign out').click()
   await admin.getByLabel('Work email').waitFor()
   assert.deepEqual(errors,[])
-  console.log('Staff access, alerts, website routing, in-app support, private notes and manual LKR billing passed.')
+  console.log('Production build, accessibility, all five staff roles, alerts, website routing, in-app support, private notes and manual LKR billing passed.')
 }finally{
-  await browser.close()
-  await server.close()
+  await browser?.close()
+  await server?.close()
+  output.remove()
   await db.close()
 }
