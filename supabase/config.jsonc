@@ -449,6 +449,11 @@
     }
   },
 
+  "functions": {
+    // Website servers authenticate with their own source key, validated by the intake RPC.
+    "website-intake": { "verify_jwt": false }
+  },
+
   "edge_runtime": {
     "enabled": true,
     // Supported request policies: `oneshot`, `per_worker`.

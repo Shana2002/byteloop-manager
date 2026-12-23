@@ -22,6 +22,7 @@
     ]
   },
   "include": [
-    "src"
+    "src",
+    "supabase/functions/website-intake/handler.ts"
   ]
 }

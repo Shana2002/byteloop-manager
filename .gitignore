@@ -2,6 +2,7 @@ node_modules/
 dist/
 *.tsbuildinfo
 *.log
+*.bundle
 .env*
 !.env.example
 supabase/.temp/

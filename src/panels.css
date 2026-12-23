@@ -42,6 +42,14 @@ select { min-height: 42px; cursor: pointer }
 }
 .settings { padding: var(--edge); max-width: 690px; display: grid; gap: 20px; justify-items: start }
 .settings .person-row { width: 100% }
+.website-sources { margin-top:20px; max-width:690px }
+.website-sources>p { padding:0 var(--edge) var(--edge) }
+.source-row { grid-template-columns:20px minmax(0,1fr) auto 16px }
+.source-row>svg { color:var(--muted) }
+.connection-field { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; align-items:end }
+.connection-field small { grid-column:1/-1 }
+.connection-field button { min-height:42px }
+.details .campaign-link { white-space:normal; text-align:left; overflow-wrap:anywhere }
 hr { height: 1px; background: var(--line); border: 0; width: 100% }
 
 dialog { border: 0; color: var(--ink); padding: 0; max-width: 100%; overscroll-behavior: contain; background: white }

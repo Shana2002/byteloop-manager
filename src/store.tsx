@@ -3,7 +3,7 @@ import { sampleData } from './seed'
 import type { Action, Data, Kind, Person, Section, workspace } from './model'
 
 export type Panel = {
-  type:'project'|'editProject'|'milestone'|'record'|'editItem'|'person'|'search'|'notifications'|'account'|'reset'|'menu'
+  type:'project'|'editProject'|'milestone'|'record'|'editItem'|'person'|'search'|'notifications'|'account'|'reset'|'menu'|'source'
   id?:string
   projectId?:string
   kind?:Kind

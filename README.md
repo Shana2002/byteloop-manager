@@ -16,6 +16,12 @@ Open the bell for **My assignments** and **Needs attention**. The number on the 
 
 Opening an unread assignment from the bell marks it read. **Mark all as read** clears the unread count for the assignments currently listed. Read work stays in your list until it closes or changes owners. The urgent view covers all work you can access, including other people’s deadlines. Refresh the workspace to check for changes immediately.
 
+## Receive website enquiries
+
+In a connected workspace, admins can open **Settings → Website sources → Add source** to route a form to a staff member and optionally link a marketing campaign. Follow the [website integration guide](./supabase/website-intake.md) to deploy the endpoint and connect the website server. Keep the one-time key on that server.
+
+**Website leads** includes filters for incoming submissions and manual entries. Open a lead to see the original request and consent, adjust its owner or status and add internal notes. Admins and managers can open a campaign in **Marketing** to see its linked leads.
+
 ## Explore the demo
 
 1. Open **New project**, choose a lead, then add a milestone and assign it to Alex Morgan. Post a message in the project discussion.
@@ -29,7 +35,7 @@ Demo accounts share browser local storage at the same origin. Use one tab at a t
 
 | Command | Purpose |
 | --- | --- |
-| `npm test` | Run the migration, bootstrap, access, update, provisioning and model tests |
+| `npm test` | Run migration, bootstrap, access, update, provisioning, website intake and model tests |
 | `npm run test:supabase` | Exercise the Supabase client in Chromium against isolated PostgreSQL with simulated Auth and HTTP transport |
 | `npm run build` | Check TypeScript and generate the production UI in `dist/` |
 | `npm run preview` | Serve the compiled UI locally |
@@ -39,6 +45,7 @@ Demo accounts share browser local storage at the same origin. Use one tab at a t
 
 - `src/model.ts` contains the demo policy, visibility rules, updates and date helpers. `src/seed.ts` supplies fictional records.
 - `src/inbox.ts` groups visible work for notifications and search. `src/Notifications.tsx` renders the bell’s two views.
+- `src/WebsiteSources.tsx` handles website connections. `supabase/functions/website-intake/` validates incoming requests and calls the service-only database function.
 - `src/Auth.tsx` and `src/supabase.ts` handle sign-in, session changes, database calls and save errors. The Supabase migration enforces the connected workspace's access rules and records changes.
 - `src/App.tsx` owns navigation, account choice, storage and the global search. `Overview.tsx`, `Work.tsx`, `Details.tsx` and `ui.tsx` implement the workflows.
 - Keep `PRODUCT.md`, `DESIGN.md`, `.impeccable/config.json`, `.impeccable/design.json`, `.impeccable/surfaces/` and `.impeccable/live/config.json` in version control with the source. If added, share `.impeccable/critique/ignore.md` as well. Keep local captures and runtime caches out of version control.

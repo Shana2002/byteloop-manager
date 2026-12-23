@@ -1,6 +1,6 @@
 # ByteLoop on Supabase
 
-Use a dedicated project. Keep the `byteloop` schema outside the Data API’s exposed schemas. The app calls only `public.byteloop_workspace()` and `public.byteloop_save(change jsonb)`. Both require a signed-in account with active staff membership.
+Use a dedicated project. Keep the `byteloop` schema outside the Data API’s exposed schemas. The staff app calls only `public.byteloop_workspace()` and `public.byteloop_save(change jsonb)`. Both require a signed-in account with active staff membership. Only the website intake service can call `public.byteloop_receive_enquiry(payload jsonb, key_hash text)` through the Data API.
 
 ## Hosted setup
 
@@ -35,6 +35,10 @@ With Docker running, use `npx supabase@3.6.0 start` from the project root. Use t
 4. Invite additional staff through Supabase Auth. In ByteLoop, open **Team → Add member** and use the same email, their name and intended role. The app does not send invitations. Each Auth account belongs to one workspace.
 5. To revoke access, clear **Active member**. The next database request checks membership again. Reassign outstanding work separately. Saved history preserves the original author.
 
+## Website intake
+
+Database setup leaves website intake unconfigured. Follow the [website integration guide](./website-intake.md) to deploy the Edge Function, register each source and connect a website server. Source creation, routing and key changes require an active Admin. Audit history omits the source key and its digest. Reassign any affected sources when revoking a staff member’s access.
+
 ## Data and limits
 
 - Staff permissions follow the [access matrix](../IMPLEMENTATION_PLAN.md). Team membership in a project follows ownership of the project or a milestone. Reassignment changes visibility. Project leads and milestone owners must be active operational staff.
@@ -42,5 +46,5 @@ With Docker running, use `npx supabase@3.6.0 start` from the project root. Use t
 - Each new open assignment or change of owner creates one pending alert for the recipient in the same transaction. Self-assignments count. Existing work remains visible without a retroactive badge. Closing the work, reassigning it or marking it read removes the pending alert. Reopening or editing work for the same owner leaves the read state unchanged.
 - The workspace response includes only the caller’s visible unread alerts. The `readAssignments` action takes a list of alert UUIDs. An older list cannot clear newer assignments. Marking work read does not alter the record version or status. Alerts are in-app only.
 - Version checks reject stale edits. Record writes, server-attributed notes and audit history commit together. The database-only audit table contains previous and new values. Review retention and backups before using customer data.
-- A small staff workspace is assumed. Reads return all authorized rows and writes serialize per workspace. Large directories and long histories will need pagination. External intake, payment processing and outbound assignment notifications remain separate work.
+- A small staff workspace is assumed. Reads return all authorized rows. Staff edits serialize per workspace and website deliveries serialize per source. Large directories and long histories will need pagination. External tickets, payment processing and outbound assignment notifications remain separate work.
 - `npm test` runs migrations and bootstrap in an isolated PostgreSQL engine with simulated Supabase identities. `npm run test:supabase` adds a browser and simulated Auth and PostgREST transport. Before rollout, verify a real Auth invitation, a second session, a rejected edit, deactivation and sign-out against the target project.

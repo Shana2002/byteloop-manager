@@ -140,12 +140,28 @@ const fields:Record<Kind,string[]>={
 }
 
 export function RecordView({item:i}:{item:Item}){
-  const {show}=useWorkspace()
+  const {show,data,items,user,live,go}=useWorkspace()
+  const receipt=data.receipts?.[i.id]
+  const campaign=receipt?.campaignId&&items.find(c=>c.id===receipt.campaignId&&c.kind==='campaign')
+  const leads=i.kind==='campaign'&&live&&manages(user)
+    ?Object.values(data.receipts??{}).filter(r=>r.campaignId===i.id).length:null
   const [,client,detail,date,description]=fields[i.kind]
   return <Dialog title={itemTitle(i)}><div className="details">
     <div className="summary"><h2>{i.title}</h2><button className="secondary" onClick={()=>show({type:'editItem',id:i.id,kind:i.kind})}><Pencil/>Edit</button></div>
     <dl><dt>Status</dt><dd><Status value={i.status}/></dd><dt>{client}</dt><dd>{i.client}</dd>
-      <dt>{detail}</dt><dd>{i.detail}</dd><dt>{date}</dt><dd>{formatDate(i.date,true)}</dd>
+      <dt>{detail}</dt><dd>{i.detail}</dd>
+      {receipt?<><dt>Received</dt><dd><time dateTime={receipt.receivedAt}>
+        {new Date(receipt.receivedAt).toLocaleString('en-US',{dateStyle:'medium',timeStyle:'short'})}</time></dd>
+        {receipt.phone&&<><dt>Phone</dt><dd>{receipt.phone}</dd></>}
+        <dt>Source</dt><dd>{receipt.source}</dd>
+        <dt>Submission ID</dt><dd>{receipt.submissionId}</dd>
+        {campaign&&<><dt>Campaign</dt><dd><button className="link campaign-link"
+          onClick={()=>show({type:'record',id:campaign.id})}>{campaign.title}</button></dd></>}
+        <dt>Marketing consent</dt><dd>{receipt.marketingConsent?'Opted in':'Not opted in'}</dd>
+        <dt>Notice version</dt><dd>{receipt.noticeVersion}</dd>
+      </>:<><dt>{date}</dt><dd>{formatDate(i.date,true)}</dd></>}
+      {leads!==null&&<><dt>Website leads</dt><dd><button className="link"
+        onClick={()=>go('Website leads','campaign/'+i.id)}>View leads ({leads})</button></dd></>}
       {i.amount!==undefined&&<><dt>Amount</dt><dd>{money(i.amount)}</dd></>}
       <dt>Assigned to</dt><dd><Owner id={i.owner} full/></dd></dl>
     {i.description && <><h3>{description}</h3><p>{i.description}</p></>}
@@ -153,19 +169,24 @@ export function RecordView({item:i}:{item:Item}){
   </div></Dialog>
 }
 export function RecordForm({kind,item:i}:{kind:Kind;item?:Item}){
-  const {save,show,user,live}=useWorkspace()
+  const {save,show,user,live,data}=useWorkspace()
+  const submitted=i&&data.receipts?.[i.id]
   const [title,client,detail,date,description]=fields[kind]
   const back=i?()=>show({type:'record',id:i.id}):undefined
   const billing=kind==='invoice'||kind==='subscription'
   function submit(get:Fields){
-    const item:Item={kind,id:i?.id??(live?id():id().slice(0,8)),version:i?.version,notes:i?.notes??[],owner:get('owner')||user.id,
+    const item:Item=i&&submitted?{...i,owner:get('owner'),status:get('status')}:
+      {kind,id:i?.id??(live?id():id().slice(0,8)),version:i?.version,notes:i?.notes??[],owner:get('owner')||user.id,
       title:get('title'),client:get('client'),date:get('date'),detail:get('detail'),status:get('status'),
       description:get('description'),amount:billing?Math.round(Number(get('amount'))*100):undefined}
     save({type:'item',item},labels[kind]+(i?' updated':' created'),{type:'record',id:item.id})
   }
   return <Dialog title={(i?'Edit ':'New ')+labels[kind].toLowerCase()} back={back}>
     <Form label={i?'Save changes':'Create '+labels[kind].toLowerCase()} onSave={submit} onCancel={back}>
-      {user.role==='Team'?<h3>{i?.title}</h3>:<>
+      {i&&submitted?<><h3>{i.title} · {i.client}</h3>
+        <p>The original submission from {submitted.source} is read-only. Add corrections in internal notes.</p>
+        <Assignee value={i.owner} kind={kind}/>
+      </>:user.role==='Team'?<h3>{i?.title}</h3>:<>
         <TextField label={title} name="title" value={i?.title}/>
         <TextField label={client} name="client" value={i?.client}/>
         {kind==='ticket'||kind==='subscription'?

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Plus, CheckCircle2, Circle, ChevronRight, RotateCcw, LogOut, ArrowLeftRight } from 'lucide-react'
 import { useWorkspace } from './store'
+import { WebsiteSources } from './WebsiteSources'
 import { Avatar, Owner, Empty, Find, ItemList, ProjectList } from './ui'
 import { active, day, due, labels, manages, projectStates, sections, statuses } from './model'
 import type { Section, Kind } from './model'
@@ -25,23 +26,33 @@ export function CreateButton(){
 }
 
 export function Work(){
-  const {target:{page,filter},go,show,user,projects,items,milestones,data}=useWorkspace()
+  const {target:{page,filter},go,show,user,projects,items,milestones,data,live}=useWorkspace()
   const [query,setQuery]=useState('')
   const kind=kindFor[page]
   const options=page==='Billing'?['Invoices','Subscriptions','Pending invoices','Open subscriptions','Payment failed']:
     page==='Projects'?['Active',...projectStates]:
     page==='Milestones'?['Active','Mine','Overdue','Completed']:
-    kind?['Active',...statuses[kind]]:[]
+    kind?['Active',...statuses[kind],...(kind==='lead'&&live?['From website','Manual']:[])]:[]
+  const campaigns=kind==='lead'&&live&&manages(user)?items.filter(i=>i.kind==='campaign'):[]
   const matches=(...fields:string[])=>fields.join(' ').toLowerCase().includes(query.trim().toLowerCase())
   const projectList=projects.filter(p=>matches(p.title,p.type,p.client) &&
     (filter==='All' || (filter==='Active'?p.status!=='Completed':p.status===filter)))
   const milestoneList=milestones.filter(m=>matches(m.title,m.project.title) &&
     (filter==='All' || (filter==='Completed'?m.done:!m.done &&
       (filter==='Active'||filter==='Mine'&&m.owner===user.id||filter==='Overdue'&&m.date<day()))))
-  const itemList=items.filter(i=>sections[i.kind]===page && matches(i.title,i.client,i.detail,i.id,i.description) &&
-    (filter==='All'||filter==='Active'&&active(i)||filter===i.status||
+  const itemList=items.filter(i=>{
+    if(sections[i.kind]!==page)return false
+    const receipt=data.receipts?.[i.id]
+    if(!matches(i.title,i.client,i.detail,i.id,i.description,receipt?.source??'',receipt?.submissionId??'',receipt?.phone??''))return false
+    if(i.kind==='lead'){
+      if(filter==='From website')return !!receipt
+      if(filter==='Manual')return !receipt
+      if(filter.startsWith('campaign/'))return receipt?.campaignId===filter.slice(9)
+    }
+    return filter==='All'||filter==='Active'&&active(i)||filter===i.status||
       i.kind==='invoice'&&(filter==='Invoices'||filter==='Pending invoices'&&active(i))||
-      i.kind==='subscription'&&(filter==='Subscriptions'||filter==='Open subscriptions'&&active(i))))
+      i.kind==='subscription'&&(filter==='Subscriptions'||filter==='Open subscriptions'&&active(i))
+  })
   const people=data.people.filter(p=>matches(p.name,p.role))
   const total=page==='Projects'?projectList.length:page==='Milestones'?milestoneList.length:page==='Team'?people.length:itemList.length
   const title=page==='Marketing'?'Marketing campaigns':page
@@ -56,7 +67,11 @@ export function Work(){
         <span className="grow"/>
         <small aria-live="polite">{total} {total===1?'result':'results'}</small>
         {!!options.length && <select aria-label="Filter records" value={filter} onChange={e=>go(page,e.target.value)}>
-          {['All',...options].map(o=><option key={o}>{o}</option>)}</select>}
+          {['All',...options].map(o=><option key={o}>{o}</option>)}
+          {!!campaigns.length&&<optgroup label="Campaigns">
+            {campaigns.map(c=><option key={c.id} value={'campaign/'+c.id}>{c.title} · {c.client}</option>)}
+          </optgroup>}
+        </select>}
       </div>
       {!total?<Empty>No results. Try another search or filter.</Empty>:
         page==='Projects'?<ProjectList list={projectList}/>:
@@ -83,7 +98,7 @@ export function Settings(){
     <section className="block settings">
       <div className="person-row"><Avatar person={user}/><strong>{user.name}</strong><span>{user.role}</span></div>
       {live?<><h2>{data.workspaceName}</h2>
-        <p>Your work is shared with authorized staff. Changes are saved to Supabase. Tickets and leads are entered manually. Billing tracks USD amounts and does not process payments.</p>
+        <p>Your work is shared with authorized staff and saved to Supabase. Website leads can arrive from connected forms. Tickets are entered manually. Billing tracks USD amounts and does not process payments.</p>
         <button className="secondary" onClick={()=>signIn('')}><LogOut/>Sign out</button>
       </>:<>
       <p>This demo workspace saves sample data in this browser. All demo accounts share the same records. Use sample information only.</p>
@@ -95,5 +110,6 @@ export function Settings(){
       {user.role==='Admin' && <button className="secondary danger" onClick={()=>show({type:'reset'})}><RotateCcw/>Reset demo data</button>}
       </>}
     </section>
+    {live&&user.role==='Admin'&&<WebsiteSources/>}
   </>
 }
