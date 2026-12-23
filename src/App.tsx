@@ -23,11 +23,11 @@ import { AccessError, addMember, requestWorkspace, supabase } from './supabase'
 
 const icons:Record<Section,LucideIcon>={
   Overview:LayoutGrid,Projects:FolderKanban,Milestones:Flag,Marketing:Megaphone,Tickets:Ticket,
-  'Website leads':Inbox,Billing:CreditCard,Team:Users,Settings:SettingsIcon,
+  Leads:Inbox,Billing:CreditCard,Team:Users,Settings:SettingsIcon,
 }
 const navigation:{group:string;pages:Section[]}[]=[
   {group:'Workspace',pages:['Overview','Projects','Milestones','Marketing']},
-  {group:'Operations',pages:['Tickets','Website leads','Billing']},
+  {group:'Operations',pages:['Tickets','Leads','Billing']},
   {group:'Organization',pages:['Team','Settings']},
 ]
 const home:Target={page:'Overview',filter:'All'}
@@ -64,7 +64,7 @@ function SideNav(){
 function Finder({records}:{records:WorkRow[]}){
   const ctx=useWorkspace()
   const [query,setQuery]=useState('')
-  const rows=records.filter(r=>(r.title+' '+r.description).toLowerCase().includes(query.toLowerCase().trim()))
+  const rows=records.filter(r=>[r.title,r.description,r.searchText].join(' ').toLowerCase().includes(query.toLowerCase().trim()))
   return <Dialog title="Search workspace" center>
     <div className="search-field"><Search size={19}/><input type="search" data-initial
       onKeyDown={e=>{if(e.key==='Escape'){e.preventDefault();ctx.show(null)}}}

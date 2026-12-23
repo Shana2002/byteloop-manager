@@ -10,8 +10,8 @@ const icons={campaign:Megaphone,ticket:Ticket,lead:Inbox,invoice:ReceiptText,sub
 function NotificationRow({row}:{row:WorkRow}){
   const {show,save}=useWorkspace()
   const Icon=row.kind==='project'||row.kind==='milestone'?null:icons[row.kind]
-  const event=row.kind==='lead'?'Received':row.kind==='subscription'?'Renewal':row.kind==='campaign'?'Launch':''
-  const overdue=!event && row.date<day()
+  const event=row.kind==='lead'?(row.followUp?'Follow-up':'Received'):row.kind==='subscription'?'Renewal':row.kind==='campaign'?'Launch':''
+  const overdue=(!event||row.followUp) && row.date<day()
   const description=row.kind==='milestone'?'Milestone · '+row.project?.title:row.description
   function open(){
     if(row.alertId) void save({type:'readAssignments',ids:[row.alertId]},'',row.panel)

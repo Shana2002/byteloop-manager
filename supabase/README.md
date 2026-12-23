@@ -55,6 +55,12 @@ The subject is in [config.jsonc](./config.jsonc) under `auth.email.template.invi
 2. For hosted delivery, open the target project’s [Email Templates](https://supabase.com/dashboard/project/_/auth/templates), choose **Invite user**, paste the subject and HTML from the preview, then save. The local file and Edge Function deployment do not update hosted Auth settings.
 3. Verify the project Site URL and SMTP delivery before inviting a staff member. If editing is unavailable, check [Supabase’s template requirements](https://supabase.com/docs/guides/auth/auth-email-templates). This setting affects all invitations for the project. Sign-in links and password resets have separate templates.
 
+## Shared manual leads
+
+Apply the manual leads migration and deploy the updated `invite-member` function before assigning the Marketing role. Use the updated staff app with this role. Existing leads without a website receipt join the shared manual queue and keep their owners. Review those contacts before granting staff Marketing access.
+
+An empty lead owner represents the shared queue. The database checks the member, record version and owner when someone claims a lead. A named assignment creates a personal alert. Returning it to the queue clears the alert. Website records keep their original routing and receipt policies. See [Add a lead for Marketing](../README.md#add-a-lead-for-marketing).
+
 ## Website intake
 
 Database setup leaves website intake unconfigured. Follow the [website integration guide](./website-intake.md) to deploy the Edge Function, register each source and connect a website server. Source creation, routing and key changes require an active Admin. Audit history omits the source key and its digest. Reassign any affected sources when revoking a staff member’s access.

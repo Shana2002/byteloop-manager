@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Check, CheckCircle2, ChevronRight, Circle, Pencil, Plus, Send } from 'lucide-react'
-import { day, due, formatDate, id, labels, manages, progress, projectStates, projectTypes, roles, statuses } from './model'
+import { active, day, due, formatDate, id, labels, manages, progress, projectStates, projectTypes, roles, statuses } from './model'
 import type { Item, Kind, Milestone, Note, Person, Project, Role } from './model'
 import { Assignee, Form, Select, TextField } from './Fields'
 import type { Fields } from './Fields'
 import { BillingDetails, BillingTotals } from './BillingPanels'
+import { LeadContact, LeadForm } from './Leads'
 import { displayStatus } from './billing'
 import { useWorkspace } from './store'
 import { Avatar, Dialog, Empty, Mark, Owner, Status, itemTitle } from './ui'
@@ -112,7 +113,7 @@ const fields:Record<Kind,string[]>={
 }
 
 export function RecordView({item:i}:{item:Item}){
-  const {show,data,items,user,live,go}=useWorkspace()
+  const {show,data,items,user,live,go,save,panel}=useWorkspace()
   const locked=i.currency==='USD'||(i.kind==='invoice'&&['Paid','Void'].includes(i.status))||
     (i.kind==='subscription'&&i.status==='Cancelled')
   const receipt=data.receipts?.[i.id]
@@ -121,9 +122,17 @@ export function RecordView({item:i}:{item:Item}){
   const leads=i.kind==='campaign'&&live&&manages(user)
     ?Object.values(data.receipts??{}).filter(r=>r.campaignId===i.id).length:null
   const [,client,detail,date,description]=fields[i.kind]
+  const manual=i.kind==='lead'&&!receipt
+  const canClaim=manual&&user.role==='Marketing'&&!i.owner&&active(i)
+  const canEdit=!locked&&(user.role!=='Marketing'||i.owner===user.id)
   return <Dialog title={itemTitle(i)}><div className="details">
-    <div className="summary"><h2>{i.title}</h2>{!locked&&<button className="secondary" onClick={()=>show({type:'editItem',id:i.id,kind:i.kind})}><Pencil/>Edit</button>}</div>
-    <dl><dt>Status</dt><dd><Status value={displayStatus(i)}/></dd><dt>{client}</dt><dd>{i.client}</dd>
+    <div className="summary">{i.kind==='lead'?<div><h2>{i.client}</h2><small>{[i.company,i.title].filter(Boolean).join(' · ')}</small></div>:<h2>{i.title}</h2>}
+      {canClaim&&<button className="primary" onClick={()=>save({type:'item',item:{...i,owner:user.id}},'Lead claimed',panel)}>
+        Claim lead</button>}
+      {canEdit&&<button className="secondary" onClick={()=>show({type:'editItem',id:i.id,kind:i.kind})}>
+        <Pencil/>Edit</button>}</div>
+    <dl><dt>Status</dt><dd><Status value={displayStatus(i)}/></dd>
+      {i.kind==='lead'?<LeadContact item={i} phone={i.phone||receipt?.phone}/>:<><dt>{client}</dt><dd>{i.client}</dd></>}
       {ticket&&<>
         <dt>Email address</dt><dd>{ticket.email}</dd>
         <dt>App</dt><dd>{ticket.appName}</dd>
@@ -132,22 +141,21 @@ export function RecordView({item:i}:{item:Item}){
         <dt>Received</dt><dd><time dateTime={ticket.receivedAt}>
           {new Date(ticket.receivedAt).toLocaleString('en-US',{dateStyle:'medium',timeStyle:'short'})}</time></dd>
       </>}
-      <dt>{detail}</dt><dd>{i.detail}</dd>
+      {i.kind!=='lead'&&<><dt>{detail}</dt><dd>{i.detail}</dd></>}
       {receipt?<><dt>Received</dt><dd><time dateTime={receipt.receivedAt}>
         {new Date(receipt.receivedAt).toLocaleString('en-US',{dateStyle:'medium',timeStyle:'short'})}</time></dd>
-        {receipt.phone&&<><dt>Phone</dt><dd>{receipt.phone}</dd></>}
         <dt>Source</dt><dd>{receipt.source}</dd>
         <dt>Submission ID</dt><dd>{receipt.submissionId}</dd>
         {campaign&&<><dt>Campaign</dt><dd><button className="link campaign-link"
           onClick={()=>show({type:'record',id:campaign.id})}>{campaign.title}</button></dd></>}
         <dt>Marketing consent</dt><dd>{receipt.marketingConsent?'Opted in':'Not opted in'}</dd>
         <dt>Notice version</dt><dd>{receipt.noticeVersion}</dd>
-      </>:<><dt>{date}</dt><dd>{formatDate(i.date,true)}</dd></>}
+      </>:<><dt>{manual?'Date added':date}</dt><dd>{formatDate(i.date,true)}</dd></>}
       {leads!==null&&<><dt>Website leads</dt><dd><button className="link"
-        onClick={()=>go('Website leads','campaign/'+i.id)}>View leads ({leads})</button></dd></>}
+        onClick={()=>go('Leads','campaign/'+i.id)}>View leads ({leads})</button></dd></>}
       {i.amount!==undefined&&<BillingTotals item={i}/>}
-      <dt>Assigned to</dt><dd><Owner id={i.owner} full/></dd></dl>
-    {i.description && <><h3>{description}</h3><p>{i.description}</p></>}
+      <dt>Assigned to</dt><dd>{i.owner?<Owner id={i.owner} full/>:'Marketing queue'}</dd></dl>
+    {i.description && <><h3>{manual?'Lead details':description}</h3><p>{i.description}</p></>}
     {i.amount!==undefined&&<BillingDetails item={i}/>}
     <Discussion record={i}/>
   </div></Dialog>
@@ -156,6 +164,7 @@ export function RecordForm({kind,item:i}:{kind:Kind;item?:Item}){
   const {save,show,user,live,data}=useWorkspace()
   const submitted=i&&data.receipts?.[i.id]
   const ticket=i&&data.appTickets?.[i.id]
+  if(kind==='lead'&&!submitted)return <LeadForm item={i}/>
   const [title,client,detail,date,description]=fields[kind]
   const back=i?()=>show({type:'record',id:i.id}):undefined
   function submit(get:Fields){
@@ -180,8 +189,8 @@ export function RecordForm({kind,item:i}:{kind:Kind;item?:Item}){
         <TextField label={client} name="client" value={i?.client}/>
         {kind==='ticket'?
           <Select name="detail" label={detail} value={i?.detail} values={['Normal','High','Low']}/>:
-          <TextField label={detail} name="detail" value={i?.detail} type={kind==='lead'?'email':'text'}/>}
-        <TextField label={date} type="date" name="date" value={i?.date??day(kind==='lead'?0:7)}/>
+          <TextField label={detail} name="detail" value={i?.detail}/>}
+        <TextField label={date} type="date" name="date" value={i?.date??day(7)}/>
         <Assignee value={i?.owner} kind={kind}/>
         <label>{description}<textarea rows={3} name="description" defaultValue={i?.description} maxLength={2000}/></label>
       </>}

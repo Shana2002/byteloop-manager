@@ -79,6 +79,20 @@
   .work-list .item-row:has(.detail-text) { min-height:80px; padding-block:12px; row-gap:2px }
   .work-list .detail-text { display:block; grid-row:2; font-size:.78125rem; color:var(--text) }
   .work-list .item-row .status { grid-row:span 2 }
+  .work-list .lead-grid.column-labels,.lead-grid>svg,.lead-grid .no-follow-up { display:none }
+  .work-list .lead-grid.row {
+    grid-template-columns:minmax(0,1fr) auto; gap:6px 10px; padding-block:14px;
+    grid-template-areas:'name status' 'contact contact' 'owner date';
+  }
+  .lead-grid .lead-name { grid-area:name }
+  .lead-grid .lead-contact { grid-area:contact; display:block; font-size:.78125rem; overflow-wrap:anywhere }
+  .lead-contact span,.lead-contact small { white-space:normal }
+  .lead-contact small::before { content:' · ' }
+  .work-list .lead-grid .owner { grid-area:owner; display:flex; font-size:.75rem; gap:6px }
+  .lead-grid .avatar { width:22px; height:22px; font-size:.625rem }
+  .work-list .lead-grid .status { grid-area:status; justify-self:end }
+  .work-list .lead-grid time { grid-area:date; display:block; font-size:.75rem }
+  .lead-grid time:not(.danger)::before { content:'Follow-up · ' }
   input,select,textarea { font-size:1rem }
 }
 @media(max-width:575px) {

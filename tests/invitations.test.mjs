@@ -31,7 +31,7 @@ test('staff invitation and membership',async t=>{
     assert.match(preflight.headers.get('access-control-allow-headers'),/authorization/)
     assert.equal((await handle(new Request(url,{method:'POST'}))).status,401)
     assert.equal((await submit('Unknown',member)).status,401)
-    for(const name of ['Manager','Team','Finance','Support','Unassigned'])
+    for(const name of ['Manager','Team','Finance','Support','Marketing','Unassigned'])
       assert.equal((await submit(name,member)).status,403)
     for(const invalid of [{email:'bad'},{name:' '},{role:'Owner'},{workspaceId:'other'},{id:staff.Outside},
       {redirectTo:'https://untrusted.example'},{active:true},{name:'a'.repeat(101)}])
@@ -40,11 +40,11 @@ test('staff invitation and membership',async t=>{
   })
 
   await t.test('known accounts link without delivery and never switch workspaces or reactivate silently',async()=>{
-    const payload={...member,email:' unASSIGNED@example.test '}
+    const payload={...member,email:' unASSIGNED@example.test ',role:'Marketing'}
     const added=await submit('Admin',payload)
     assert.equal(added.status,200)
     assert.equal((await added.json()).invited,false)
-    assert.ok((await rpc('Unassigned')).people.some(p=>p.id===staff.Unassigned&&p.role==='Support'))
+    assert.ok((await rpc('Unassigned')).people.some(p=>p.id===staff.Unassigned&&p.role==='Marketing'))
     const replay=await submit('Admin',{...payload,role:'Admin'})
     assert.equal(replay.status,409)
     assert.match((await replay.json()).message,/already on your team/)

@@ -10,7 +10,7 @@ const cors={
 const reply=(status:number,message:string)=>Response.json({message},{status,headers:cors})
 const uncertain='Could not confirm the invitation. Refresh Team before trying again with the same email.'
 const incomplete='Invitation sent, but membership was not confirmed. Refresh Team. If the person is missing, add the same email again.'
-const roles=['Admin','Manager','Team','Support','Finance']
+const roles=['Admin','Manager','Team','Support','Finance','Marketing']
 
 export async function handleInvitation(request:Request,env:Environment,send:typeof fetch=fetch){
   if(request.method==='OPTIONS')return new Response(null,{status:204,headers:cors})

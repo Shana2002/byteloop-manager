@@ -10,7 +10,7 @@ import { appKey, customer, makeRequest, newApp, tickets } from './tickets.mjs'
 const report=readFileSync('supabase/release-check.sql','utf8')
 const summary=async db=>(await db.query(report)).rows[0]
 const history=async db=>(await db.query('select * from byteloop.audit order by id')).rows
-const roles=['Admin','Manager','Team','Support','Finance','Outside']
+const roles=['Admin','Manager','Team','Support','Finance','Marketing','Outside']
 const snapshots=async rpc=>Promise.all(roles.map(role=>rpc(role)))
 const denied={code:'42501'}
 

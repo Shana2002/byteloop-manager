@@ -84,6 +84,7 @@ test('Supabase database contract',async t=>{
     for(const [role,expected] of Object.entries({
       Admin:['campaign','invoice','lead','subscription','ticket'],Manager:['campaign','lead','ticket'],
       Support:['lead','ticket'],Finance:['invoice','subscription'],Team:['campaign'],Outside:[],
+      Marketing:['lead'],
     })){
       const data=await rpc(role)
       assert.deepEqual(data.items.map(i=>i.kind).sort(),expected)

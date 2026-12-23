@@ -1,10 +1,11 @@
 import { ArrowDownRight, ArrowUpRight, FolderKanban, Ticket, Inbox, ReceiptText, Flag, Megaphone, Users, RefreshCcw, CalendarDays } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
-import { active, day, formatDate } from './model'
+import { active, day, followUpDue, formatDate } from './model'
 import type { Section } from './model'
 import { useWorkspace } from './store'
 import { Heading, ItemList, Owner, ProjectList, Timeline, Empty } from './ui'
 import { CreateButton } from './Work'
+import { LeadList } from './Leads'
 import { useId } from 'react'
 
 type Metric = {
@@ -78,7 +79,7 @@ export default function Overview(){
   const ticket:Metric={title:'Open tickets',value:tickets.length,icon:Ticket,color:'amber',
     history:[8,7,8,6,7,7,5,6,5,4,6,4],page:'Tickets',filter:'Active'}
   const lead:Metric={title:'New leads',value:leads.filter(i=>i.status==='New').length,icon:Inbox,color:'teal',
-    history:[7,8,7,9,8,7,10,9,8,10,11,10],page:'Website leads',filter:'New'}
+    history:[7,8,7,9,8,7,10,9,8,10,11,10],page:'Leads',filter:'New'}
   const invoice:Metric={title:'Pending invoices',value:invoices.length,icon:ReceiptText,color:'purple',
     history:[4,3,4,5,4,4,2,3,4,2,2,3],page:'Billing',filter:'Pending invoices'}
   const milestone:Metric={title:'Open milestones',value:appointments.length,icon:Flag,color:'teal',
@@ -87,8 +88,16 @@ export default function Overview(){
     Admin:[project,ticket,lead,invoice],Manager:[project,ticket,lead,milestone],
     Team:[project,milestone,{title:'My campaigns',value:items.length,icon:Megaphone,color:'purple',
       history:[1,1,2,2,3,3,2,1,2,2,2,1],page:'Marketing',filter:'All'}],
+    Marketing:[
+      {title:'Unassigned',value:open.filter(i=>!i.owner).length,icon:Inbox,color:'blue',
+        history:[2,1,3,2,1,2,2],page:'Leads',filter:'Unassigned'},
+      {title:'My leads',value:open.filter(i=>i.owner===user.id).length,icon:Users,color:'teal',
+        history:[1,2,2,2,1,0,1],page:'Leads',filter:'Mine'},
+      {title:'Follow-up due',value:open.filter(followUpDue).length,icon:CalendarDays,color:'amber',
+        history:[1,1,1,2,1,3,2],page:'Leads',filter:'Follow-up due'},
+    ],
     Support:[ticket,lead,{title:'All enquiries',value:leads.length,icon:Users,color:'purple',
-      history:[5,6,6,8,8,9,9,9,10,11,11,12],page:'Website leads',filter:'All'}],
+      history:[5,6,6,8,8,9,9,9,10,11,11,12],page:'Leads',filter:'All'}],
     Finance:[invoice,{title:'Open subscriptions',value:subscriptions.length,icon:RefreshCcw,color:'blue',
       history:[1,1,2,2,3,3,2,2,2,3,3,2],page:'Billing',filter:'Open subscriptions'}],
   }
@@ -99,7 +108,10 @@ export default function Overview(){
       <p><CalendarDays size={15}/>{formatDate(day(),true)}</p>
     </div><CreateButton/></div>
     <MetricRow metrics={metrics[user.role]}/>
-    <div className="dashboard">
+    {user.role==='Marketing'?<section className="block work-list">
+      <Heading onMore={()=>go('Leads')}>Shared lead queue</Heading>
+      {open.length?<LeadList list={open.slice(0,8)}/>:<Empty>No open leads. New contacts will appear here.</Empty>}
+    </section>:<div className="dashboard">
       {operational ? <>
         <section className="block"><Heading onMore={()=>go('Projects','Active')}>Active projects</Heading>
           <ProjectList list={projectsOpen.slice(0,5)}/></section>
@@ -114,9 +126,9 @@ export default function Overview(){
         <section className="block"><Heading onMore={()=>go('Billing','Subscriptions')}>Subscriptions</Heading><ItemList compact list={subscriptions}/></section>
       </> : <>
         <section className="block"><Heading onMore={()=>go('Tickets')}>Open tickets</Heading><ItemList list={tickets}/></section>
-        <section className="block"><Heading onMore={()=>go('Website leads')}>Website leads</Heading><ItemList compact list={leads.slice(0,5)}/></section>
+        <section className="block"><Heading onMore={()=>go('Leads')}>Leads</Heading><ItemList compact list={leads.slice(0,5)}/></section>
       </>}
-    </div>
+    </div>}
   </>
 }
 

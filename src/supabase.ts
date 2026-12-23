@@ -33,7 +33,9 @@ export function mutation(action:Action){
     }
     case 'item': {
       const {id,kind,version=0,title,client,owner,status,date,detail,description,amount,currency,tax,subscriptionId}=action.item
-      return {type:'record',id,kind,version,title,client,owner,status,date,detail,description,amount,currency,tax,subscriptionId,issue:action.issue}
+      const {phone,location,company,leadSource,followUp}=action.item
+      return {type:'record',id,kind,version,title,client,owner,status,date,detail,description,amount,currency,tax,subscriptionId,
+        phone,location,company,leadSource,followUp,issue:action.issue}
     }
     case 'milestone':
       return {type:'milestone',projectId:action.projectId,...action.milestone,version:action.milestone.version??0}

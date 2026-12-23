@@ -16,7 +16,7 @@ npm run verify
 
 - TypeScript checks the staff app, intake handlers and support server adapter. PostgreSQL tests apply the migrations and bootstrap from scratch, then exercise role permissions and workspace isolation.
 - The [restore test](../tests/recovery.test.mjs) closes the original database and loads its backup into a fresh PGlite instance. It compares role views, pending and read alerts, historical audit entries and payment receipts, then retries interrupted deliveries and checks invoice numbering. The two-year-old test records are synthetic.
-- Playwright starts the demo locally and separately serves a temporary production build with the Vercel security headers. Chromium tests all five staff roles, keyboard focus, responsive layouts and selected screens with axe. Auth and HTTP transport are simulated. The SQL functions run in PostgreSQL. These checks leave the connected database and local `dist/` alone.
+- Playwright starts the demo locally and separately serves a temporary production build with the Vercel security headers. Chromium tests all six staff roles, keyboard focus, responsive layouts and selected screens with axe. Auth and HTTP transport are simulated. The SQL functions run in PostgreSQL. These checks leave the connected database and local `dist/` alone.
 
 ## Prepare Vercel
 
@@ -38,6 +38,7 @@ Arrange a pilot with one person per role in an isolated environment. Record resu
 | Manager | Change a milestone and inspect a campaign’s leads. Confirm billing stays inaccessible. |
 | Team | Complete assigned work, post a message and check that unrelated projects stay hidden. |
 | Support | Triage a website lead and an app ticket. Verify the customer can see status and cannot read internal notes. |
+| Marketing | Claim a manual lead, check its location and phone, add a note and set a follow-up. Verify website submissions stay hidden. |
 | Finance | Issue a numbered LKR invoice with tax, record a partial payment and reverse it. Reconcile the balance. |
 
 Agree on retention for audit snapshots, receipts and backups before handling real records. Audit history can include contact and message data. Restrict access to operators. No scheduled purge is configured.

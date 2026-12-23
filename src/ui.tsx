@@ -78,7 +78,7 @@ export function ItemList({list,compact=false}:{list:Item[];compact?:boolean}){
   if(!list.length) return <Empty>No records match this view.</Empty>
   return <div className={compact?'compact':''}>
     {list.map(i=><button className="item-row row" key={i.id} onClick={()=>show({type:'record',id:i.id})}>
-      <span className="stack"><strong>{i.title}</strong><small>{i.kind==='ticket'?'#'+i.id.slice(0,8)+' · ':i.kind==='invoice'?i.detail+' · ':''}{i.client}
+      <span className="stack"><strong>{i.kind==='lead'?i.client:i.title}</strong><small>{i.kind==='ticket'?'#'+i.id.slice(0,8)+' · ':i.kind==='invoice'?i.detail+' · ':''}{i.kind==='lead'?i.title:i.client}
         {data.receipts?.[i.id]&&' · '+data.receipts[i.id].source}
         {data.appTickets?.[i.id]&&' · '+data.appTickets[i.id].appName}</small></span>
       {!compact && <><span className="detail-text">{partial(i)?money(balance(i))+' due':

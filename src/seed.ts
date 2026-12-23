@@ -63,6 +63,16 @@ export function sampleData():Data {
     ['Ash Bell','Content strategy','Please send more information about your services.'],
   ]
   leads.forEach(([name,service,message],i)=>add('lead',service,name,i%2?'rae':'maya',i===12?'Contacted':'New',-Math.floor(i/3),name.split(' ')[0].toLowerCase()+'@example.com',message))
+  const contacts=items.filter(i=>i.kind==='lead')
+  Object.assign(contacts[0],{location:'Colombo 03',company:'Fern Table',leadSource:'Referral',owner:'',
+    phone:'+1 202 555 0138',followUp:day()})
+  Object.assign(contacts[1],{location:'Galle',leadSource:'Trade show',owner:'lia',followUp:day(1)})
+  Object.assign(contacts[3],{location:'Kandy',leadSource:'Phone call',owner:'',followUp:day(-1)})
+  const receipts:Data['receipts']={}
+  for(const lead of contacts.filter(i=>!i.leadSource)){
+    receipts[lead.id]={source:'Contact form',submissionId:'demo-'+lead.id,receivedAt:lead.date+'T08:30:00Z',
+      marketingConsent:false,noticeVersion:'Demo'}
+  }
   add('invoice','Website build','Orbit','finn','Issued',5,'INV-1084','Second development installment.',185000)
   add('invoice','Monthly retainer','Forma','finn','Issued',-3,'INV-1083','Follow up with accounts payable.',85000)
   add('invoice','App prototype','Luma','finn','Issued',9,'INV-1082','Approved design work.',124000)
@@ -77,12 +87,13 @@ export function sampleData():Data {
     if(item.status==='Payment failed')item.entries.push({id:'issue',type:'Failure',date:item.date,postedAt:item.date,
       actor:'finn',amount:0,reason:'Renewal declined'})
   }
-  return {created:day(),projects,items,people:[
+  return {created:day(),projects,items,receipts,people:[
     {id:'admin',name:'Hansaka',role:'Admin',color:'blue'},
     {id:'maya',name:'Maya Chen',role:'Manager',color:'purple'},
     {id:'alex',name:'Alex Morgan',role:'Team',color:'teal'},
     {id:'sam',name:'Sam Rivera',role:'Team',color:'orange'},
     {id:'rae',name:'Rae Wilson',role:'Support',color:'pink'},
     {id:'finn',name:'Finn Silva',role:'Finance',color:'blue'},
+    {id:'lia',name:'Lia Perera',role:'Marketing',color:'orange'},
   ]}
 }

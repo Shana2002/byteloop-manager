@@ -50,6 +50,25 @@ select { min-height: 42px; cursor: pointer }
 .connection-field small { grid-column:1/-1 }
 .connection-field button { min-height:42px }
 .details .campaign-link { white-space:normal; text-align:left; overflow-wrap:anywhere }
+.work-list .lead-grid {
+  display:grid; align-items:center; padding-inline:var(--edge); gap:14px;
+  grid-template-columns:minmax(0,1.45fr) minmax(0,1.2fr) minmax(105px,1fr) 100px 116px 16px;
+}
+.lead-grid .owner { font-weight:500 }
+.lead-grid .no-follow-up { text-align:right }
+.lead-grid time { font-size:.78125rem }
+.details .contact-link {
+  display:inline-flex; align-items:center; min-width:0; gap:8px; color:var(--active);
+  overflow-wrap:anywhere; min-height:32px; margin-block:-5px; text-underline-offset:3px;
+}
+.lead-pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px 14px }
+.lead-pair small { grid-column:1/-1 }
+.lead-pair input { scroll-margin-top:90px }
+.lead-pair label { min-width:0 }
+@media(max-width:420px){
+  .lead-pair { grid-template-columns:minmax(0,1fr); row-gap:14px }
+  .lead-pair small { margin-top:-6px }
+}
 .billing-summary { display:flex; flex-wrap:wrap; border-bottom:1px solid var(--line) }
 .billing-summary button { display:grid; flex:1 1 155px; min-width:0; justify-content:start; gap:5px; text-align:left;
   padding:16px var(--edge); overflow-wrap:anywhere; white-space:normal }

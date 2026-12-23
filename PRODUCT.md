@@ -12,7 +12,7 @@ React and TypeScript with Supabase Auth and PostgreSQL for shared workspaces. A 
 
 ## Users
 
-ByteLoop staff. Admin, manager, team, support and finance have separate access. Customers contact staff through external systems.
+ByteLoop staff. Admin, Manager, Team, Support, Marketing and Finance have separate access. Customers contact staff through external systems.
 
 ## Product Purpose
 
@@ -20,7 +20,7 @@ Make daily agency work easier to manage. The first view shows active projects, d
 
 ## Operating Context
 
-Development and social media projects run alongside marketing campaigns, customer tickets, website form responses, billing and subscription issues. Admin and Finance staff record payments manually in LKR. Invoices use automatic numbers and optional tax entered as an amount.
+Development and social media projects run alongside marketing campaigns, customer tickets, website form responses, billing and subscription issues. Marketing staff share a queue of manually entered contacts, claim leads and track follow-ups. Admin and Finance staff record payments manually in LKR. Invoices use automatic numbers and optional tax entered as an amount.
 
 ## Capabilities and Constraints
 

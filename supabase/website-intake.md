@@ -66,6 +66,6 @@ Keep failed submissions in a protected queue on the website server until resolve
 ## Manage leads and access
 
 - A new enquiry creates a **New** lead and an unread assignment for its owner in one transaction. Refresh the workspace or wait for the next refresh. The list uses the UTC receipt date and the detail view shows the local receipt time.
-- Open **Website leads** and filter by **From website**, **Manual** or campaign. Search by source name, submission ID, phone or contact. Admins and managers can also use **Marketing → View leads**. Support can see the receipt and update the owner, status and internal notes. The original contact details, message and consent stay on file.
+- Open **Leads** and filter by **From website**, **Manual** or campaign. Search by source name, submission ID, phone or contact. Admins and managers can also use **Marketing → View leads**. Support can see the receipt and update the owner, status and internal notes. The original contact details, message and consent stay on file. The Marketing role has access only to manual leads.
 - To stop delivery, open the source, clear **Accept submissions** and save. Changing the default owner or campaign affects future leads. A source with an inactive or ineligible owner needs a new assignee.
 - To replace a lost or exposed key, select **Replace source key** and save. The previous key stops working immediately. Install the replacement on the website server and replay queued submissions with their original IDs. The endpoint and source ID remain available in Settings.

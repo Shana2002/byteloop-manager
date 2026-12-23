@@ -4,15 +4,16 @@ import { sampleData } from '../src/seed.ts'
 import { active, allowed, day, money, progress, update, workspace } from '../src/model.ts'
 
 const initial = sampleData()
-const [admin, manager, team, , support, finance] = initial.people
+const [admin, manager, team, , support, finance, marketing] = initial.people
 
 test('each role has the expected section access', () => {
   for (const person of initial.people) assert.ok(allowed(person,'Overview'))
-  for (const page of ['Projects','Milestones','Marketing','Tickets','Website leads','Billing','Team']) {
+  for (const page of ['Projects','Milestones','Marketing','Tickets','Leads','Billing','Team']) {
     assert.ok(allowed(admin,page))
     assert.equal(allowed(manager,page),page!=='Billing')
     assert.equal(allowed(team,page),['Projects','Milestones','Marketing'].includes(page))
-    assert.equal(allowed(support,page),['Tickets','Website leads'].includes(page))
+    assert.equal(allowed(support,page),['Tickets','Leads'].includes(page))
+    assert.equal(allowed(marketing,page),page==='Leads')
     assert.equal(allowed(finance,page),page==='Billing')
   }
 })

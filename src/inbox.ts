@@ -1,4 +1,4 @@
-import { active, day, due, labels } from './model.ts'
+import { active, day, due, followUpDue, labels, leadSearchText } from './model.ts'
 import { billingDay, displayStatus } from './billing.ts'
 import type { Data, Kind, Person, Project, workspace } from './model.ts'
 import type { Panel } from './store'
@@ -6,7 +6,7 @@ import type { Panel } from './store'
 export type WorkRow = {
   title:string; description:string; panel:Panel; date:string; attention:boolean
   kind:Kind|'project'|'milestone'; project?:Project; owner:string; open:boolean
-  alertId?:string
+  alertId?:string; searchText?:string; followUp?:boolean
 }
 
 // Search, urgent work and the personal list all start from the same permission-filtered records.
@@ -25,11 +25,15 @@ export function inbox({projects,milestones,items}:ReturnType<typeof workspace>,d
       attention:!m.done&&m.date<=today,
     })),
     ...items.map((i):WorkRow=>({
-      title:i.title,description:labels[i.kind]+(i.kind==='ticket'?' #'+i.id.slice(0,8):i.kind==='invoice'?' '+i.detail:'')+' · '+i.client+' · '+displayStatus(i)+
+      title:i.kind==='lead'?i.client:i.title,
+      description:labels[i.kind]+(i.kind==='ticket'?' #'+i.id.slice(0,8):i.kind==='invoice'?' '+i.detail:'')+' · '+
+        (i.kind==='lead'?i.title:i.client)+' · '+displayStatus(i)+
         (i.kind==='ticket'&&i.detail==='High'?' · High priority':''),
-      panel:{type:'record',id:i.id},kind:i.kind,date:i.date,owner:i.owner,open:active(i),
+      searchText:i.kind==='lead'?leadSearchText(i,data.receipts?.[i.id]):undefined,
+      panel:{type:'record',id:i.id},kind:i.kind,date:i.followUp||i.date,followUp:!!i.followUp,owner:i.owner,open:active(i),
       attention:active(i)&&(['Payment failed','Overdue'].includes(i.status)
-        ||i.kind==='ticket'&&(i.detail==='High'||i.date<today)||i.kind==='lead'&&i.status==='New'&&i.date===today
+        ||i.kind==='ticket'&&(i.detail==='High'||i.date<today)
+        ||i.kind==='lead'&&(i.followUp?followUpDue(i):i.status==='New'&&i.date<=today)
         ||i.kind==='invoice'&&i.status==='Issued'&&i.date<=billingDay()||i.kind==='campaign'&&i.date<=today),
     })),
   ]

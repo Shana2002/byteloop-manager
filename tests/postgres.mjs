@@ -2,7 +2,7 @@ import { PGlite } from '@electric-sql/pglite'
 import { readFileSync, readdirSync } from 'node:fs'
 
 export const staff = Object.fromEntries(
-  ['Admin','Manager','Team','Support','Finance','Outside','Unassigned'].map((role,i)=>
+  ['Admin','Manager','Team','Support','Finance','Outside','Unassigned','Marketing'].map((role,i)=>
     [role,'10000000-0000-4000-8000-00000000000'+i])
 )
 

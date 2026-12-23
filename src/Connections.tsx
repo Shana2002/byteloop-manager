@@ -126,7 +126,7 @@ export function ConnectionForm({type,id:connectionId}:{type:ConnectionType;id?:s
         <label className="checkbox"><input type="checkbox" checked={rotate} onChange={e=>setRotate(e.target.checked)}/>Replace {keyLabel.toLowerCase()}</label>
         {rotate&&<p className="danger">Saving will immediately stop the old key from working. Update your {server} with the new key.</p>}
       </>:<p>After saving, copy the connection details to your {server}. {app?
-        'Requests will appear in Tickets. Staff notes stay internal.':'New enquiries will appear in Website leads.'}</p>}
+        'Requests will appear in Tickets. Staff notes stay internal.':'New enquiries will appear in Leads.'}</p>}
       {error&&<p role="alert" className="danger">{error}</p>}
       <div className="form-footer"><button type="button" className="secondary" onClick={()=>show(null)}>Cancel</button>
         <button className="primary" type="submit" disabled={saving||preparing}>
